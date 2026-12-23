@@ -392,7 +392,7 @@
     }
 
     .total-row .pct-input {
-      width: 34px;
+      width: 38px;
       text-align: center;
       font-weight: 700;
       display: inline-block;
@@ -534,16 +534,16 @@
     <header class="header">
       <div class="brand">
         <div class="logo-wrap" id="logoWrap" title="Click to upload your logo">
-          <svg id="defaultLogo" viewBox="0 0 64 64" width="52" height="52" fill="none">
+          <svg id="defaultLogo" viewBox="0 0 64 64" width="52" height="52" fill="none" style="display:none">
             <path d="M36 12C22.745 12 12 22.745 12 36C12 49.255 22.745 60 36 60C49.255 60 60 49.255 60 36C60 31.5 58.5 27.5 56 24.5" stroke="#564D99" stroke-width="6.5" stroke-linecap="round"/>
             <path d="M36 22C28.268 22 22 28.268 22 36C22 43.732 28.268 50 36 50C43.732 50 50 43.732 50 36C50 33.2 49 30.8 47.2 29" stroke="#564D99" stroke-width="6.5" stroke-linecap="round"/>
             <circle cx="36" cy="36" r="4.5" fill="#564D99"/>
           </svg>
-          <img id="customLogo" alt="Logo" style="display:none">
+          <img id="customLogo" src="logo.avif" alt="Logo" onerror="this.style.display='none';document.getElementById('defaultLogo').style.display='block'">
         </div>
         <input type="file" id="logoInput" accept="image/*" style="display:none">
-        <textarea class="biz-name" rows="2" data-k="bizName">Business
-Name.</textarea>
+        <textarea class="biz-name" rows="2" data-k="bizName">Pramuditha
+Nadun.</textarea>
       </div>
 
       <div class="doc-title-block">
@@ -555,9 +555,9 @@ Name.</textarea>
     <section class="addresses">
       <div class="addr-block">
         <div class="addr-label">Office Address</div>
-        <textarea class="addr-lines" rows="2" data-k="officeAddr">Main street, Number 06/B,
-South Mountain, YK</textarea>
-        <input class="addr-phone" data-k="officePhone" value="(+62) 123 456 7890">
+        <textarea class="addr-lines" rows="2" data-k="officeAddr">Colombo,
+Sri Lanka</textarea>
+        <input class="addr-phone" data-k="officePhone" value="www.pramuditha.is-a.dev">
       </div>
 
       <div class="addr-block right">
@@ -620,7 +620,7 @@ Number 06/B</textarea>
         <div class="kv-list">
           <div class="kv-row">
             <span>Email us</span>
-            <input data-k="qEmail" value=": company@mail.site">
+            <input data-k="qEmail" value=": pramudithanadun@gmail.com">
           </div>
           <div class="kv-row">
             <span>Call us</span>
@@ -656,7 +656,7 @@ Number 06/B</textarea>
 
   <script>
     const $ = id => document.getElementById(id);
-    const KEY = 'purple-quotation-draft-v1';
+    const KEY = 'purple-quotation-draft-v2';
     const fields = [...document.querySelectorAll('[data-k]')];
 
     const grow = el => {
