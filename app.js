@@ -112,6 +112,20 @@ function addItem(title = 'New item', description = 'Item description', price = n
   tr.querySelector('.item-description-text').value = description;
   tr.querySelector('.price').value = price;
   tr.querySelector('.qty').value = qty;
+  tr.querySelector('.qty').addEventListener('input', () => {
+    const descInput = tr.querySelector('.item-description-text');
+    const hrs = Math.max(0, parseFloat(tr.querySelector('.qty').value) || 0);
+    descInput.value = descInput.value
+      .replace(/\((\d+(?:\.\d+)?)\s+days?\)/i, () => {
+        const days = Math.round((hrs / 8) * 10) / 10;
+        return `(${days} ${days === 1 ? 'day' : 'days'})`;
+      })
+      .replace(/\((\d+(?:\.\d+)?)\s+(hrs?|hours?)\)/i, (_, _n, unit) => {
+        const isShort = unit.toLowerCase().startsWith('hr');
+        const label = isShort ? (hrs === 1 ? 'hr' : 'hrs') : (hrs === 1 ? 'hour' : 'hours');
+        return `(${hrs} ${label})`;
+      });
+  });
   tr.querySelector('.row-remove').onclick = () => {
     pushUndo();
     tr.remove();
