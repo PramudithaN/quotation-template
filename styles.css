@@ -549,6 +549,21 @@ footer input {
   body {
     padding: 0;
     background: #fff;
+    font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-kerning: normal;
+    font-variant-ligatures: none;
+    text-rendering: geometricPrecision;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  input,
+  textarea,
+  select {
+    font-family: inherit;
+    font-kerning: normal;
+    font-variant-ligatures: none;
+    text-rendering: geometricPrecision;
+    letter-spacing: inherit;
   }
 
   .bar,
