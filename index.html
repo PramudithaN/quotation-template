@@ -3,841 +3,168 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Invoice / Quotation Template</title>
+  <title>Invoice - Art Gallery</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --bg: #d7d3ec;
-      --paper: #ffffff;
-      --ink: #222222;
-      --mute: #666666;
-      --purple: #564d99;
-      --purple-dark: #453d80;
-      --line: #333333;
-      --soft-line: #e5e3f1;
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--ink);
-      font: 13px/1.45 'Inter', system-ui, -apple-system, sans-serif;
-      padding: 24px 16px 48px;
-    }
-
-    .toolbar,
-    .page {
-      max-width: 794px;
-      margin: 0 auto;
-    }
-
-    .toolbar {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      align-items: center;
-      margin-bottom: 14px;
-      background: rgba(255, 255, 255, 0.78);
-      backdrop-filter: blur(8px);
-      padding: 10px 14px;
-      border-radius: 10px;
-      box-shadow: 0 4px 16px rgba(40, 32, 90, 0.08);
-    }
-
-    .toolbar button,
-    .toolbar select {
-      font: inherit;
-      font-weight: 600;
-      border: 1px solid #cbc6e6;
-      background: #ffffff;
-      color: var(--ink);
-      border-radius: 6px;
-      padding: 7px 12px;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    .toolbar button:hover,
-    .toolbar select:hover {
-      border-color: var(--purple);
-    }
-
-    .toolbar button.primary {
-      background: var(--purple);
-      border-color: var(--purple);
-      color: #ffffff;
-    }
-
-    .toolbar button.primary:hover {
-      background: var(--purple-dark);
-    }
-
-    .toolbar .spacer {
-      flex: 1;
-    }
-
-    .toolbar label {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--mute);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .page {
-      background: var(--paper);
-      padding: 48px 52px 44px;
-      box-shadow: 0 18px 45px rgba(38, 30, 82, 0.18);
-      min-height: 1122px;
-      display: flex;
-      flex-direction: column;
-    }
-
-    input,
-    textarea {
-      font: inherit;
-      color: inherit;
-      background: transparent;
-      border: 1px dashed transparent;
-      border-radius: 4px;
-      padding: 1px 4px;
-      margin: -1px -4px;
-      width: calc(100% + 8px);
-      transition: border-color 0.15s ease, background 0.15s ease;
-    }
-
-    input:hover,
-    textarea:hover,
-    input:focus,
-    textarea:focus {
-      border-color: #a9a1db;
-      background: rgba(86, 77, 153, 0.04);
-      outline: none;
-    }
-
-    textarea {
-      resize: none;
-      overflow: hidden;
-      display: block;
-    }
-
-    /* Header */
-    .header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      margin-bottom: 34px;
-    }
-
-    .brand {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      max-width: 260px;
-    }
-
-    .logo-wrap {
-      width: 54px;
-      height: 54px;
-      cursor: pointer;
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 8px;
-    }
-
-    .logo-wrap:hover::after {
-      content: 'Change';
-      position: absolute;
-      inset: 0;
-      background: rgba(86, 77, 153, 0.85);
-      color: #fff;
-      font-size: 10px;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 8px;
-    }
-
-    .logo-wrap img {
-      max-width: 100%;
-      max-height: 100%;
-      object-fit: contain;
-    }
-
-    .biz-name {
-      font-size: 22px;
-      font-weight: 800;
-      line-height: 1.15;
-      color: var(--ink);
-    }
-
-    .doc-title-block {
-      text-align: right;
-      min-width: 220px;
-    }
-
-    .doc-title {
-      font-size: 36px;
-      font-weight: 800;
-      letter-spacing: 1.5px;
-      color: var(--purple);
-      text-align: right;
-      text-transform: uppercase;
-      line-height: 1.1;
-    }
-
-    .doc-date {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--ink);
-      text-align: right;
-      margin-top: 4px;
-    }
-
-    /* Addresses */
-    .addresses {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 40px;
-      margin-bottom: 32px;
-    }
-
-    .addr-block.right {
-      padding-left: 48px;
-    }
-
-    .addr-label {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--ink);
-      margin-bottom: 6px;
-    }
-
-    .addr-name {
-      font-weight: 700;
-      font-size: 13px;
-      margin-bottom: 2px;
-    }
-
-    .addr-lines {
-      font-size: 12.5px;
-      color: var(--mute);
-      line-height: 1.5;
-    }
-
-    .addr-phone {
-      margin-top: 10px;
-      font-size: 12.5px;
-      font-weight: 700;
-      color: var(--ink);
-    }
-
-    /* Table */
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      table-layout: fixed;
-      margin-bottom: 24px;
-    }
-
-    thead th {
-      background: var(--purple);
-      color: #ffffff;
-      font-size: 12.5px;
-      font-weight: 600;
-      padding: 12px 14px;
-      text-align: center;
-    }
-
-    thead th:first-child {
-      text-align: left;
-      padding-left: 18px;
-    }
-
-    thead th:last-child {
-      text-align: right;
-      padding-right: 18px;
-    }
-
-    tbody tr {
-      border-bottom: 1px solid var(--line);
-      position: relative;
-    }
-
-    tbody td {
-      padding: 14px 10px;
-      vertical-align: middle;
-      text-align: center;
-      font-weight: 600;
-      font-size: 13px;
-    }
-
-    tbody td:first-child {
-      text-align: left;
-      padding-left: 18px;
-      vertical-align: top;
-    }
-
-    tbody td:last-child {
-      text-align: right;
-      padding-right: 18px;
-      position: relative;
-    }
-
-    .item-title {
-      font-weight: 700;
-      font-size: 13px;
-      color: var(--ink);
-      margin-bottom: 3px;
-    }
-
-    .item-desc {
-      font-weight: 400;
-      font-size: 11px;
-      color: var(--mute);
-      line-height: 1.4;
-    }
-
-    .num-input {
-      text-align: center;
-      font-weight: 600;
-    }
-
-    .price-wrap {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 2px;
-    }
-
-    .price-wrap input {
-      width: 72px;
-      text-align: left;
-      font-weight: 600;
-    }
-
-    .remove-row {
-      position: absolute;
-      right: -24px;
-      top: 50%;
-      transform: translateY(-50%);
-      border: 0;
-      background: #f2effa;
-      color: var(--purple);
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      font-size: 11px;
-      cursor: pointer;
-      opacity: 0;
-      transition: opacity 0.15s ease;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    tbody tr:hover .remove-row {
-      opacity: 1;
-    }
-
-    /* Summary & Note */
-    .mid-section {
-      display: grid;
-      grid-template-columns: 1fr 270px;
-      gap: 40px;
-      align-items: start;
-      margin-bottom: 36px;
-    }
-
-    .note-box {
-      padding-top: 42px;
-      padding-left: 14px;
-    }
-
-    .note-label {
-      font-size: 12px;
-      font-weight: 700;
-      margin-bottom: 4px;
-    }
-
-    .note-text {
-      font-size: 11px;
-      color: var(--mute);
-      line-height: 1.5;
-    }
-
-    .totals {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .total-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 12.5px;
-      font-weight: 700;
-      padding: 2px 14px;
-    }
-
-    .total-row .pct-input {
-      width: 38px;
-      text-align: center;
-      font-weight: 700;
-      display: inline-block;
-    }
-
-    .total-due {
-      margin-top: 8px;
-      background: var(--purple);
-      color: #ffffff;
-      padding: 12px 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 15px;
-      font-weight: 700;
-    }
-
-    .thank-you {
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--purple);
-      margin-top: auto;
-      margin-bottom: 24px;
-    }
-
-    /* Footer */
-    .footer {
-      border-top: 1px solid var(--line);
-      padding-top: 18px;
-      display: grid;
-      grid-template-columns: 1fr 1.1fr 1.2fr;
-      gap: 24px;
-    }
-
-    .footer h3 {
-      margin: 0 0 8px;
-      font-size: 12.5px;
-      font-weight: 700;
-      color: var(--ink);
-    }
-
-    .kv-list {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      font-size: 11px;
-      color: var(--mute);
-    }
-
-    .kv-row {
-      display: grid;
-      grid-template-columns: 64px 1fr;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .kv-row span {
-      font-weight: 600;
-      color: var(--ink);
-    }
-
-    .terms-text {
-      font-size: 11px;
-      color: var(--mute);
-      line-height: 1.5;
-    }
-
-    @media (max-width: 720px) {
-      .page {
-        padding: 28px 20px;
-      }
-      .addresses,
-      .mid-section,
-      .footer {
-        grid-template-columns: 1fr;
-        gap: 20px;
-      }
-      .addr-block.right {
-        padding-left: 0;
-      }
-      .note-box {
-        padding-top: 0;
-        padding-left: 0;
-      }
-    }
-
-    @page {
-      size: A4;
-      margin: 0;
-    }
-
-    @media print {
-      body {
-        background: #ffffff;
-        padding: 0;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-      }
-      .toolbar,
-      .remove-row,
-      .logo-wrap:hover::after {
-        display: none !important;
-      }
-      .page {
-        box-shadow: none;
-        max-width: none;
-        width: 100%;
-        min-height: 297mm;
-        padding: 16mm 18mm;
-      }
-      input,
-      textarea {
-        border-color: transparent !important;
-        background: transparent !important;
-      }
-      tr {
-        break-inside: avoid;
-      }
-    }
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
 </head>
-<body>
-  <div class="toolbar">
-    <button id="add">+ Add Item</button>
-    <label>Currency:
+<body class="edit-mode">
+  <div class="bar">
+    <button id="editMode" class="primary" aria-pressed="true">Editing On</button>
+    <button id="newInvoice">+ New Invoice</button>
+    <button id="undoInvoice" hidden>Undo New Invoice</button>
+    <button id="toggleSettings">Brand &amp; Details</button>
+    <button id="undoAction" disabled>Undo</button>
+    <button id="redoAction" disabled>Redo</button>
+    <label class="btn currency-label">Currency
       <select id="currency" data-k="currency">
+        <option value="LKR " selected>LKR</option>
         <option value="$">$ (USD)</option>
-        <option value="LKR ">LKR</option>
         <option value="€">€ (EUR)</option>
         <option value="£">£ (GBP)</option>
       </select>
     </label>
-    <div class="spacer"></div>
+    <span id="saveStatus" class="save-status">Saved</span>
     <button id="reset">Reset</button>
-    <button id="print" class="primary">Save as PDF</button>
+    <button id="print" class="primary">Print / Save as PDF</button>
   </div>
 
-  <main class="page">
-    <header class="header">
-      <div class="brand">
-        <div class="logo-wrap" id="logoWrap" title="Click to upload your logo">
-          <svg id="defaultLogo" viewBox="0 0 64 64" width="52" height="52" fill="none" style="display:none">
-            <path d="M36 12C22.745 12 12 22.745 12 36C12 49.255 22.745 60 36 60C49.255 60 60 49.255 60 36C60 31.5 58.5 27.5 56 24.5" stroke="#564D99" stroke-width="6.5" stroke-linecap="round"/>
-            <path d="M36 22C28.268 22 22 28.268 22 36C22 43.732 28.268 50 36 50C43.732 50 50 43.732 50 36C50 33.2 49 30.8 47.2 29" stroke="#564D99" stroke-width="6.5" stroke-linecap="round"/>
-            <circle cx="36" cy="36" r="4.5" fill="#564D99"/>
-          </svg>
-          <img id="customLogo" src="logo.avif" alt="Logo" onerror="this.style.display='none';document.getElementById('defaultLogo').style.display='block'">
-        </div>
-        <input type="file" id="logoInput" accept="image/*" style="display:none">
-        <textarea class="biz-name" rows="2" data-k="bizName">Pramuditha
-Nadun.</textarea>
-      </div>
+  <section class="settings-panel" id="settingsPanel" hidden>
+    <div class="settings-heading">
+      <div><strong>Brand &amp; Personal Details</strong><span>These details remain the same on every invoice.</span></div>
+      <button type="button" id="closeSettings">Close</button>
+    </div>
+    <div class="settings-grid">
+      <label>Brand / Business Name<input data-k="bizName" value="Pramuditha Nadun."></label>
+      <label>Your Name<input data-k="personName" value="Pramuditha Nadun"></label>
+      <label>Email<input type="email" data-k="email" value="pramudithanadun@gmail.com"></label>
+      <label>Mobile<input type="tel" data-k="phone" value="+94 123 456 789"></label>
+      <label>Portfolio Website<input type="url" data-k="portfolio" value="https://pramuditha.is-a.dev"></label>
+      <label>Default Unit / Hourly Price (LKR)<input type="number" min="0" step="0.01" data-k="defaultUnitPrice" id="defaultUnitPrice" value="1800"></label>
+      <label>Bank<input data-k="bank" value=""></label>
+      <label>Account Name<input data-k="accountName" value=""></label>
+      <label>Account Number<input data-k="accountNumber" value=""></label>
+      <label class="logo-setting">Logo<input type="file" id="logoInput" accept="image/*"></label>
+      <label class="signature-setting">Signature<input type="file" id="signatureInput" accept="image/*"></label>
+    </div>
+  </section>
 
-      <div class="doc-title-block">
-        <input class="doc-title" data-k="docTitle" value="INVOICE">
-        <input class="doc-date" data-k="docDate" id="docDate" value="December 26, 2020">
+  <div class="page">
+    <header>
+      <div class="brand">
+        <div class="logo-wrap" id="logoWrap" title="Upload logo">
+          <img id="customLogo" alt="Logo" src="logo.avif">
+          <span id="logoFallback" hidden>PN</span>
+        </div>
+        <div contenteditable="true" id="brandName">Pramuditha<br>Nadun.</div>
+      </div>
+      <div>
+        <h1><input id="documentTitle" data-k="documentTitle" value="INVOICE"></h1>
+        <div class="meta">
+          <span>INVOICE NO.</span><input class="n" data-k="invoiceNo" value="INV / 0001" readonly>
+          <span>DATE</span><input class="n" data-k="docDate" id="docDate" readonly>
+        </div>
       </div>
     </header>
 
-    <section class="addresses">
-      <div class="addr-block">
-        <div class="addr-label">Office Address</div>
-        <textarea class="addr-lines" rows="2" data-k="officeAddr">Colombo,
-Sri Lanka</textarea>
-        <input class="addr-phone" data-k="officePhone" value="www.pramuditha.is-a.dev">
-      </div>
-
-      <div class="addr-block right">
-        <div class="addr-label">To :</div>
-        <input class="addr-name" data-k="clientName" value="Wagino Subianto">
-        <textarea class="addr-lines" rows="2" data-k="clientAddr">Main street, Your Loc.
-Number 06/B</textarea>
-      </div>
-    </section>
-
-    <table>
-      <colgroup>
-        <col>
-        <col style="width: 120px">
-        <col style="width: 80px">
-        <col style="width: 120px">
-      </colgroup>
-      <thead>
-        <tr>
-          <th>Items Description</th>
-          <th>Unit Price</th>
-          <th>Qnt</th>
-          <th>Total</th>
-        </tr>
-      </thead>
-      <tbody id="rows"></tbody>
-    </table>
-
-    <section class="mid-section">
-      <div class="note-box">
-        <div class="note-label">Note:</div>
-        <textarea class="note-text" rows="3" data-k="note">Lorem ipsum dolor sit amet, consectetuer adipiscing elit, sed diam nonummy nibh euismod tincidunt autem vel eum iriure dolor in hendrerit</textarea>
-      </div>
-
-      <div class="totals">
-        <div class="total-row">
-          <span>SUBTOTAL :</span>
-          <span id="sub">$ 160.00</span>
+    <main>
+      <div class="parties">
+        <div>
+          <h2>From</h2>
+          <input class="b" data-k="personName" value="Pramuditha Nadun">
+          <input data-k="phone" value="+94 123 456 789">
+          <input data-k="email" value="pramudithanadun@gmail.com">
+          <input data-k="portfolio" value="https://pramuditha.is-a.dev">
         </div>
-        <div class="total-row">
-          <span>Tax VAT <input type="number" min="0" max="100" class="pct-input" data-k="taxPct" id="taxPct" value="15">% :</span>
-          <span id="taxAmt">$ 24.00</span>
-        </div>
-        <div class="total-row">
-          <span>DISCOUNT <input type="number" min="0" max="100" class="pct-input" data-k="discPct" id="discPct" value="5">% :</span>
-          <span id="discAmt">$ 8.00</span>
-        </div>
-        <div class="total-due">
-          <span>TOTAL DUE :</span>
-          <span id="totalDue">$ 176.00</span>
-        </div>
-      </div>
-    </section>
-
-    <input class="thank-you" data-k="thankYou" value="Thank you for your Business">
-
-    <footer class="footer">
-      <div>
-        <h3>Questions?</h3>
-        <div class="kv-list">
-          <div class="kv-row">
-            <span>Email us</span>
-            <input data-k="qEmail" value=": pramudithanadun@gmail.com">
+        <div>
+          <div class="party-heading">
+            <h2>To</h2>
+            <button type="button" class="mini-clear" id="clearClient">Clear client</button>
           </div>
-          <div class="kv-row">
-            <span>Call us</span>
-            <input data-k="qPhone" value=": +628 123 456 789">
-          </div>
+          <input class="b" data-k="clientName" value="Nelaka Fernando" placeholder="Client name">
+          <input class="opt" data-k="clientPhone" placeholder="Phone (optional)">
+          <input class="opt" data-k="clientEmail" placeholder="Email (optional)">
+          <input class="opt" data-k="clientAddress" placeholder="Address (optional)">
         </div>
       </div>
 
-      <div>
-        <h3>Payment Info :</h3>
-        <div class="kv-list">
-          <div class="kv-row">
-            <span>Account</span>
-            <input data-k="payAcc" value=": 1234 567 890">
+      <div class="project">
+        <span>PROJECT:</span>
+        <input data-k="projectName" value="Art Gallery">
+      </div>
+
+      <div class="table-actions">
+        <button type="button" id="addItem">+ Add item</button>
+        <button type="button" id="applyUnitPrice">Set all unit prices</button>
+        <button type="button" id="clearItems">Clear items</button>
+        <button type="button" id="restoreItems">Restore default items</button>
+      </div>
+
+      <table>
+        <colgroup>
+          <col>
+          <col style="width:100px">
+          <col style="width:80px">
+          <col style="width:110px">
+        </colgroup>
+        <thead>
+          <tr>
+            <th>Description</th>
+            <th>Unit price</th>
+            <th>Hrs / Qty</th>
+            <th>Amount (LKR)</th>
+          </tr>
+        </thead>
+        <tbody id="invoiceRows"></tbody>
+      </table>
+
+      <div class="bottom">
+        <div>
+          <h2>Payment details</h2>
+          <div class="payment-editor">
+            <div><span>Bank:</span><input data-k="bank" value=""></div>
+            <div><span>Account name:</span><input data-k="accountName" value=""></div>
+            <div><span>Account number:</span><input data-k="accountNumber" value=""></div>
           </div>
-          <div class="kv-row">
-            <span>A/C Name</span>
-            <input data-k="payName" value=": Bodat Supeno">
+          <br>
+          <h2>Terms</h2>
+          <textarea class="terms-editor" data-k="terms" rows="3">Work outside the items above is charged separately.
+Domain renewal and paid hosting upgrades are billed separately.</textarea>
+        </div>
+
+        <div>
+          <div class="line"><span>Subtotal</span><b id="subtotal">LKR 0.00</b></div>
+          <div class="totals-actions">
+            <button type="button" id="addDiscount">+ Discount</button>
+            <button type="button" id="addTax">+ Tax VAT</button>
           </div>
-          <div class="kv-row">
-            <span>Bank Detail</span>
-            <input data-k="payBank" value=": Bank Pribadi">
+          <div class="line discount-row" id="discountRow" hidden>
+            <span>Discount %</span>
+            <input type="number" min="0" max="100" id="discountPct" value="0">
+            <b id="discountAmount">LKR 0.00</b>
+            <button type="button" class="remove-adjustment" id="removeDiscount" title="Remove discount">×</button>
+          </div>
+          <div class="line tax-row" id="taxRow" hidden>
+            <span>Tax VAT %</span>
+            <input type="number" min="0" max="100" id="taxPct" value="0">
+            <b id="taxAmount">LKR 0.00</b>
+            <button type="button" class="remove-adjustment" id="removeTax" title="Remove tax">×</button>
+          </div>
+          <div class="line total"><span>TOTAL DUE</span><span id="totalDue">LKR 0.00</span></div>
+          <div class="sign">
+            <div class="ink" id="signaturePreview" contenteditable="true"><img src="assets/signature.png" alt="Pramuditha Nadun signature"></div>
+            <div>Authorised signature</div>
           </div>
         </div>
       </div>
+    </main>
 
-      <div>
-        <h3>Terms &amp; Conditions/Note:</h3>
-        <textarea class="terms-text" rows="3" data-k="terms">Lorem ipsum dolor sit amet, consectetuer adipiscing elit, sed diam nonummy nibh euismod tincidunt,</textarea>
-      </div>
+    <footer>
+      <input data-k="footerText" value="THANK YOU FOR YOUR BUSINESS">
     </footer>
-  </main>
+  </div>
 
-  <script>
-    const $ = id => document.getElementById(id);
-    const KEY = 'purple-quotation-draft-v2';
-    const fields = [...document.querySelectorAll('[data-k]')];
-
-    const grow = el => {
-      el.style.height = 'auto';
-      el.style.height = el.scrollHeight + 'px';
-    };
-
-    const fmt = (n, cur) => {
-      return cur + ' ' + Number(n).toLocaleString('en-US', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-      });
-    };
-
-    function addRow(title = 'Items Name', desc = 'Lorem ipsum dolor sit amet, consectetuer adipiscing elit, sed diam nonummy nibh euismod tincidunt', price = 20, qty = 1) {
-      const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td>
-          <input class="item-title" value="">
-          <textarea class="item-desc" rows="2"></textarea>
-        </td>
-        <td>
-          <span class="price-wrap">
-            <span class="cur-sym"></span>
-            <input type="number" min="0" step="0.01" class="p">
-          </span>
-        </td>
-        <td><input type="number" min="0" step="1" class="num-input q"></td>
-        <td class="row-total-cell">
-          <span class="row-total"></span>
-          <button class="remove-row" title="Remove item">✕</button>
-        </td>
-      `;
-      $('rows').appendChild(tr);
-
-      const titleEl = tr.querySelector('.item-title');
-      const descEl = tr.querySelector('.item-desc');
-      const pEl = tr.querySelector('.p');
-      const qEl = tr.querySelector('.q');
-
-      titleEl.value = title;
-      descEl.value = desc;
-      pEl.value = price;
-      qEl.value = qty;
-
-      tr.querySelector('.remove-row').onclick = () => {
-        tr.remove();
-        update();
-      };
-
-      grow(descEl);
-    }
-
-    function update() {
-      const cur = $('currency').value;
-      let sub = 0;
-
-      for (const tr of $('rows').children) {
-        tr.querySelector('.cur-sym').textContent = cur;
-        const p = parseFloat(tr.querySelector('.p').value) || 0;
-        const q = parseFloat(tr.querySelector('.q').value) || 0;
-        const lineTotal = p * q;
-        tr.querySelector('.row-total').textContent = fmt(lineTotal, cur);
-        sub += lineTotal;
-      }
-
-      const taxPct = Math.max(0, parseFloat($('taxPct').value) || 0);
-      const discPct = Math.max(0, parseFloat($('discPct').value) || 0);
-
-      const taxAmt = sub * (taxPct / 100);
-      const discAmt = sub * (discPct / 100);
-      const total = Math.max(0, sub + taxAmt - discAmt);
-
-      $('sub').textContent = fmt(sub, cur);
-      $('taxAmt').textContent = fmt(taxAmt, cur);
-      $('discAmt').textContent = fmt(discAmt, cur);
-      $('totalDue').textContent = fmt(total, cur);
-
-      const docTitle = document.querySelector('[data-k="docTitle"]').value.trim();
-      const client = document.querySelector('[data-k="clientName"]').value.trim();
-      document.title = [docTitle, client].filter(Boolean).join(' - ') || 'Quotation';
-
-      save();
-    }
-
-    function save() {
-      try {
-        const data = {
-          f: Object.fromEntries(fields.map(e => [e.dataset.k, e.value])),
-          rows: [...$('rows').children].map(tr => [
-            tr.querySelector('.item-title').value,
-            tr.querySelector('.item-desc').value,
-            tr.querySelector('.p').value,
-            tr.querySelector('.q').value
-          ]),
-          logo: $('customLogo').style.display !== 'none' ? $('customLogo').src : null
-        };
-        localStorage.setItem(KEY, JSON.stringify(data));
-      } catch (e) {}
-    }
-
-    function loadDefaults() {
-      $('rows').innerHTML = '';
-      addRow('Items Name', 'Lorem ipsum dolor sit amet, consectetuer adipiscing elit, sed diam nonummy nibh euismod tincidunt', 20, 1);
-      addRow('Items Name', 'Lorem ipsum dolor sit amet, consectetuer adipiscing elit, sed diam nonummy nibh euismod tincidunt', 50, 1);
-      addRow('Items Name', 'Lorem ipsum dolor sit amet, consectetuer adipiscing elit, sed diam nonummy nibh euismod tincidunt', 30, 1);
-      addRow('Items Name', 'Lorem ipsum dolor sit amet, consectetuer adipiscing elit, sed diam nonummy nibh euismod tincidunt', 60, 1);
-    }
-
-    let saved = null;
-    try {
-      saved = JSON.parse(localStorage.getItem(KEY));
-    } catch (e) {}
-
-    if (saved && saved.f) {
-      fields.forEach(e => {
-        if (saved.f[e.dataset.k] !== undefined) e.value = saved.f[e.dataset.k];
-      });
-      if (saved.rows && saved.rows.length) {
-        saved.rows.forEach(r => addRow(...r));
-      } else {
-        loadDefaults();
-      }
-      if (saved.logo) {
-        $('customLogo').src = saved.logo;
-        $('customLogo').style.display = 'block';
-        $('defaultLogo').style.display = 'none';
-      }
-    } else {
-      loadDefaults();
-    }
-
-    document.querySelectorAll('textarea').forEach(grow);
-
-    document.addEventListener('input', e => {
-      if (e.target.tagName === 'TEXTAREA') grow(e.target);
-      update();
-    });
-
-    $('currency').addEventListener('change', update);
-    $('add').onclick = () => {
-      addRow('New Item', 'Item description', 0, 1);
-      update();
-    };
-    $('print').onclick = () => window.print();
-    window.addEventListener('beforeprint', () => {
-      document.querySelectorAll('textarea').forEach(grow);
-    });
-
-    $('logoWrap').onclick = () => $('logoInput').click();
-    $('logoInput').onchange = e => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = ev => {
-        $('customLogo').src = ev.target.result;
-        $('customLogo').style.display = 'block';
-        $('defaultLogo').style.display = 'none';
-        save();
-      };
-      reader.readAsDataURL(file);
-    };
-
-    let armed = false;
-    $('reset').onclick = e => {
-      if (!armed) {
-        armed = true;
-        e.target.textContent = 'Click again to reset';
-        setTimeout(() => {
-          armed = false;
-          e.target.textContent = 'Reset';
-        }, 3000);
-        return;
-      }
-      armed = false;
-      e.target.textContent = 'Reset';
-      localStorage.removeItem(KEY);
-      location.reload();
-    };
-
-    update();
-  </script>
+  <script src="app.js"></script>
 </body>
 </html>
