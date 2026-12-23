@@ -3,6 +3,7 @@ const $ = id => document.getElementById(id);
 const STORAGE_KEY = 'art-gallery-invoice-v1';
 const COUNT_KEY = 'art-gallery-invoice-count';
 const UNDO_INVOICE_KEY = 'art-gallery-invoice-new-backup';
+const HISTORY_KEY = 'art-gallery-invoice-history-v1';
 const fields = [...document.querySelectorAll('[data-k]')];
 
 const defaultItems = [
@@ -357,6 +358,7 @@ $('removeTax').onclick = () => {
 };
 
 $('newInvoice').onclick = () => {
+  saveToHistory();
   sessionStorage.setItem(UNDO_INVOICE_KEY, JSON.stringify(getSnapshot()));
   const nextCount = getInvoiceCount() + 1;
   localStorage.setItem(COUNT_KEY, String(nextCount));
@@ -382,7 +384,108 @@ $('undoInvoice').onclick = () => {
   $('undoInvoice').hidden = true;
 };
 
-$('print').onclick = () => window.print();
+$('print').onclick = () => {
+  saveToHistory();
+  window.print();
+};
+
+function getInvoiceHistory() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(HISTORY_KEY));
+    return Array.isArray(raw) ? raw : [];
+  } catch (error) {
+    return [];
+  }
+}
+
+function saveToHistory(snapshot = getSnapshot()) {
+  const fieldsMap = snapshot.fields || {};
+  const invoiceNo = fieldsMap.invoiceNo || 'INV / 0001';
+  const entry = {
+    id: invoiceNo,
+    invoiceNo,
+    docDate: fieldsMap.docDate || '',
+    clientName: fieldsMap.clientName || 'No client',
+    projectName: fieldsMap.projectName || 'Untitled project',
+    totalText: $('totalAmount') ? $('totalAmount').textContent : '',
+    savedAt: new Date().toISOString(),
+    snapshot
+  };
+  const history = getInvoiceHistory().filter(item => item.id !== entry.id);
+  history.unshift(entry);
+  if (history.length > 50) history.length = 50;
+  try {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+  } catch (error) {}
+  if (!$('historyPanel').hidden) renderHistory();
+}
+
+function renderHistory() {
+  const list = $('historyList');
+  const history = getInvoiceHistory();
+  if (!history.length) {
+    list.innerHTML = '<div class="history-empty">No saved invoices yet. Invoices are saved automatically when you print/save as PDF or create a new invoice.</div>';
+    return;
+  }
+  list.replaceChildren();
+  history.forEach(item => {
+    const row = document.createElement('div');
+    row.className = 'history-item';
+
+    const info = document.createElement('div');
+    info.className = 'history-info';
+
+    const title = document.createElement('div');
+    title.className = 'history-title';
+    title.textContent = `${item.invoiceNo} · ${item.clientName}`;
+
+    const meta = document.createElement('div');
+    meta.className = 'history-meta';
+    meta.textContent = [item.projectName, item.docDate, item.totalText].filter(Boolean).join(' · ');
+
+    info.append(title, meta);
+
+    const actions = document.createElement('div');
+    actions.className = 'history-actions';
+
+    const viewBtn = document.createElement('button');
+    viewBtn.type = 'button';
+    viewBtn.textContent = 'View';
+    viewBtn.onclick = () => {
+      pushUndo();
+      restoreSnapshot(item.snapshot);
+      $('historyPanel').hidden = true;
+    };
+
+    const deleteBtn = document.createElement('button');
+    deleteBtn.type = 'button';
+    deleteBtn.textContent = 'Delete';
+    deleteBtn.onclick = () => {
+      const updated = getInvoiceHistory().filter(h => h.id !== item.id);
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(updated));
+      } catch (error) {}
+      renderHistory();
+    };
+
+    actions.append(viewBtn, deleteBtn);
+    row.append(info, actions);
+    list.appendChild(row);
+  });
+}
+
+$('toggleHistory').onclick = () => {
+  const panel = $('historyPanel');
+  panel.hidden = !panel.hidden;
+  if (!panel.hidden) {
+    if ($('settingsPanel')) $('settingsPanel').hidden = true;
+    renderHistory();
+  }
+};
+
+$('closeHistory').onclick = () => {
+  $('historyPanel').hidden = true;
+};
 
 $('logoWrap').onclick = () => $('logoInput').click();
 $('logoInput').onchange = event => {

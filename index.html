@@ -15,6 +15,7 @@
     <button id="newInvoice">+ New Invoice</button>
     <button id="undoInvoice" hidden>Undo New Invoice</button>
     <button id="toggleSettings">Brand &amp; Details</button>
+    <button id="toggleHistory">History</button>
     <button id="undoAction" disabled>Undo</button>
     <button id="redoAction" disabled>Redo</button>
     <label class="btn currency-label">Currency
@@ -48,6 +49,14 @@
       <label class="logo-setting">Logo<input type="file" id="logoInput" accept="image/*"></label>
       <label class="signature-setting">Signature<input type="file" id="signatureInput" accept="image/*"></label>
     </div>
+  </section>
+
+  <section class="settings-panel history-panel" id="historyPanel" hidden>
+    <div class="settings-heading">
+      <div><strong>Invoice History</strong><span>View, load, or print previously saved invoices.</span></div>
+      <button type="button" id="closeHistory">Close</button>
+    </div>
+    <div id="historyList" class="history-list"></div>
   </section>
 
   <div class="page">
