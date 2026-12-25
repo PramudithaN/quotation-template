@@ -3,175 +3,391 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Invoice - Art Gallery</title>
+  <title>Quotation - Art Gallery</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
-<body class="edit-mode">
-  <div class="bar">
-    <button id="editMode" class="primary" aria-pressed="true">Editing On</button>
-    <button id="newInvoice">+ New Invoice</button>
-    <button id="undoInvoice" hidden>Undo New Invoice</button>
-    <button id="toggleSettings">Brand &amp; Details</button>
-    <button id="toggleHistory">History</button>
-    <button id="undoAction" disabled>Undo</button>
-    <button id="redoAction" disabled>Redo</button>
-    <label class="btn currency-label">Currency
-      <select id="currency" data-k="currency">
-        <option value="LKR " selected>LKR</option>
-        <option value="$">$ (USD)</option>
-        <option value="€">€ (EUR)</option>
-        <option value="£">£ (GBP)</option>
-      </select>
-    </label>
-    <span id="saveStatus" class="save-status">Saved</span>
-    <button id="reset">Reset</button>
-    <button id="print" class="primary">Print / Save as PDF</button>
+<body class="edit-mode panel-open">
+  <header class="topbar" role="banner">
+    <div class="topbar-group topbar-left">
+      <div class="segmented" role="group" aria-label="Document type">
+        <button type="button" class="seg-btn active" data-doc-type="quotation">Quotation</button>
+        <button type="button" class="seg-btn" data-doc-type="invoice">Invoice</button>
+      </div>
+      <span id="saveStatus" class="save-badge" aria-live="polite">Saved</span>
+    </div>
+
+    <div class="topbar-group topbar-center">
+      <div class="segmented" role="group" aria-label="View mode">
+        <button type="button" class="seg-btn active" id="modeEdit" aria-pressed="true">Edit</button>
+        <button type="button" class="seg-btn" id="modePreview" aria-pressed="false">Preview</button>
+      </div>
+      <div class="icon-group">
+        <button type="button" id="undoAction" class="icon-btn" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
+        </button>
+        <button type="button" id="redoAction" class="icon-btn" title="Redo (Ctrl+Y)" aria-label="Redo" disabled>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="topbar-group topbar-right">
+      <button type="button" id="newInvoice" class="top-btn">+ New</button>
+      <button type="button" id="togglePanel" class="top-btn active" aria-expanded="true" aria-controls="studioPanel">Panel</button>
+      <button type="button" id="print" class="top-btn primary-cta">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
+        <span>Print / PDF</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <div class="canvas-area">
+      <div class="page" id="documentPage" data-header-theme="dark">
+        <header class="doc-header">
+          <div class="brand">
+            <div class="logo-wrap" id="logoWrap" title="Click to change logo">
+              <img id="customLogo" alt="Logo" src="logo.avif">
+              <span id="logoFallback" hidden>PN</span>
+            </div>
+            <div contenteditable="true" id="brandName" class="editable-block" spellcheck="false" title="Click to edit brand name">Pramuditha<br>Nadun.</div>
+          </div>
+          <div class="doc-title-wrap">
+            <h1><input id="documentTitle" data-k="documentTitle" value="QUOTATION" autocomplete="off" aria-label="Document title"></h1>
+            <div class="meta">
+              <span id="docNoLabel">QUOTATION NO.</span>
+              <input class="n" data-k="invoiceNo" id="invoiceNo" value="QUO / 0001" autocomplete="off" aria-label="Document number">
+              <span>DATE</span>
+              <input class="n" data-k="docDate" id="docDate" aria-label="Document date">
+              <span class="meta-valid-row" id="validUntilLabel">VALID UNTIL</span>
+              <input class="n meta-valid-row opt-field" data-k="validUntil" id="validUntil" placeholder="e.g. Jan 25, 2027" aria-label="Valid until date">
+            </div>
+          </div>
+        </header>
+
+        <main class="doc-main">
+          <div class="parties">
+            <div class="party-col">
+              <div class="section-head">
+                <h2>From</h2>
+              </div>
+              <input class="b" data-k="personName" value="Pramuditha Nadun" placeholder="Your name">
+              <input class="opt-field" data-k="phone" value="+94 123 456 789" placeholder="Phone number">
+              <input class="opt-field" data-k="email" value="pramudithanadun@gmail.com" placeholder="Email address">
+              <input class="opt-field" data-k="portfolio" value="https://pramuditha.is-a.dev" placeholder="Website or portfolio">
+            </div>
+            <div class="party-col">
+              <div class="section-head">
+                <h2>To</h2>
+                <button type="button" class="mini-btn editor-only" id="clearClient">Clear</button>
+              </div>
+              <input class="b" data-k="clientName" value="Nelaka Fernando" placeholder="Client name / Company">
+              <input class="opt-field" data-k="clientPhone" placeholder="+ Add phone (optional)">
+              <input class="opt-field" data-k="clientEmail" placeholder="+ Add email (optional)">
+              <input class="opt-field" data-k="clientAddress" placeholder="+ Add address (optional)">
+            </div>
+          </div>
+
+          <div class="project" id="projectSection">
+            <span>PROJECT:</span>
+            <input data-k="projectName" value="Art Gallery" placeholder="Enter project name">
+          </div>
+
+          <div class="table-toolbar editor-only">
+            <span class="table-hint">Click any cell to edit. Hover a row to reorder, duplicate, or remove.</span>
+            <div class="table-actions">
+              <button type="button" id="applyUnitPrice">Apply default rate</button>
+              <button type="button" id="restoreItems">Default items</button>
+              <button type="button" id="clearItems">Clear all</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table id="itemsTable">
+              <colgroup>
+                <col>
+                <col style="width:86px">
+                <col style="width:72px">
+                <col style="width:112px">
+                <col class="col-actions editor-only" style="width:82px">
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>Description</th>
+                  <th>Unit price</th>
+                  <th id="qtyColHeader">Hrs / Qty</th>
+                  <th id="amountColHeader">Amount (LKR)</th>
+                  <th class="col-actions editor-only">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="invoiceRows"></tbody>
+            </table>
+            <button type="button" class="add-item-bar editor-only" id="addItem">+ Add line item</button>
+          </div>
+
+          <div class="bottom">
+            <div class="bottom-left">
+              <div id="paymentSection">
+                <div class="section-head">
+                  <h2>Payment details</h2>
+                </div>
+                <div class="payment-editor">
+                  <div class="payment-row opt-row"><span>Bank:</span><input data-k="bank" value="" placeholder="Enter bank name"></div>
+                  <div class="payment-row opt-row"><span>Account name:</span><input data-k="accountName" value="" placeholder="Enter account holder"></div>
+                  <div class="payment-row opt-row"><span>Account number:</span><input data-k="accountNumber" value="" placeholder="Enter account number"></div>
+                </div>
+              </div>
+
+              <div id="termsSection">
+                <div class="section-head">
+                  <h2>Terms &amp; Notes</h2>
+                </div>
+                <textarea class="terms-editor" data-k="terms" rows="3" placeholder="Add quotation validity, payment terms, or notes...">Work outside the items above is charged separately.
+Domain renewal and paid hosting upgrades are billed separately.</textarea>
+              </div>
+            </div>
+
+            <div class="bottom-right">
+              <div class="line subtotal-line"><span>Subtotal</span><b id="subtotal">LKR 0.00</b></div>
+
+              <div class="totals-actions editor-only">
+                <button type="button" id="addDiscount">+ Discount</button>
+                <button type="button" id="addTax">+ Tax / VAT</button>
+              </div>
+
+              <div class="line adjustment-row" id="discountRow" hidden>
+                <span class="adj-label">
+                  Discount
+                  <button type="button" class="adj-mode-btn editor-only" id="discountModeBtn" title="Switch between percentage and fixed amount">%</button>
+                </span>
+                <input type="number" min="0" step="any" id="discountValue" value="0" aria-label="Discount value">
+                <b id="discountAmount">- LKR 0.00</b>
+                <button type="button" class="remove-adjustment editor-only" id="removeDiscount" title="Remove discount">×</button>
+              </div>
+
+              <div class="line adjustment-row" id="taxRow" hidden>
+                <input type="text" class="adj-name-input" id="taxLabel" data-k="taxLabel" value="Tax / VAT %" aria-label="Tax label">
+                <input type="number" min="0" max="100" step="any" id="taxPct" value="0" aria-label="Tax percentage">
+                <b id="taxAmount">LKR 0.00</b>
+                <button type="button" class="remove-adjustment editor-only" id="removeTax" title="Remove tax">×</button>
+              </div>
+
+              <div class="line total">
+                <span id="totalLabel">ESTIMATED TOTAL</span>
+                <span id="totalDue">LKR 0.00</span>
+              </div>
+
+              <div class="sign" id="signatureSection">
+                <div class="ink" id="signaturePreview">
+                  <img src="assets/signature.png" alt="Authorised signature">
+                </div>
+                <div class="sign-caption"><input data-k="signatureCaption" value="Authorised signature" aria-label="Signature caption"></div>
+              </div>
+            </div>
+          </div>
+        </main>
+
+        <footer id="footerSection">
+          <input data-k="footerText" value="THANK YOU FOR YOUR BUSINESS" aria-label="Footer message">
+        </footer>
+      </div>
+    </div>
+
+    <div class="panel-backdrop" id="panelBackdrop"></div>
+
+    <aside class="studio-panel" id="studioPanel" aria-label="Customization panel">
+      <div class="panel-header">
+        <div class="panel-tabs" role="tablist">
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="customize">Customize</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="brand">Brand</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="history">History</button>
+        </div>
+        <button type="button" class="panel-close" id="closePanel" title="Close panel" aria-label="Close panel">×</button>
+      </div>
+
+      <div class="panel-body">
+        <!-- TAB 1: CUSTOMIZE -->
+        <section class="tab-pane active" id="tab-customize" role="tabpanel">
+          <div class="control-card">
+            <h3>Currency &amp; Units</h3>
+            <div class="field-row">
+              <label>Currency
+                <select id="currency" data-k="currency">
+                  <option value="LKR " selected>LKR (Rs)</option>
+                  <option value="$">$ (USD)</option>
+                  <option value="€">€ (EUR)</option>
+                  <option value="£">£ (GBP)</option>
+                  <option value="A$ ">A$ (AUD)</option>
+                  <option value="₹">₹ (INR)</option>
+                </select>
+              </label>
+              <label>Qty Column Label
+                <select id="qtyLabel" data-k="qtyLabel">
+                  <option value="Hrs / Qty" selected>Hrs / Qty</option>
+                  <option value="Hours">Hours</option>
+                  <option value="Days">Days</option>
+                  <option value="Qty">Qty</option>
+                  <option value="Units">Units</option>
+                </select>
+              </label>
+            </div>
+            <label><span>Default Unit Rate (<span id="defaultRateCurrency">LKR</span>)</span>
+              <div class="inline-action-field">
+                <input type="number" min="0" step="0.01" data-k="defaultUnitPrice" id="defaultUnitPrice" value="1800">
+                <button type="button" class="panel-btn" id="applyUnitPricePanel">Apply All</button>
+              </div>
+            </label>
+          </div>
+
+          <div class="control-card">
+            <h3>Theme &amp; Colors</h3>
+            <label>Accent Color</label>
+            <div class="swatch-row" id="accentSwatches">
+              <button type="button" class="swatch active" data-color="#f2b51d" style="--swatch:#f2b51d" title="Gold"></button>
+              <button type="button" class="swatch" data-color="#2563eb" style="--swatch:#2563eb" title="Royal Blue"></button>
+              <button type="button" class="swatch" data-color="#10b981" style="--swatch:#10b981" title="Emerald"></button>
+              <button type="button" class="swatch" data-color="#7c3aed" style="--swatch:#7c3aed" title="Violet"></button>
+              <button type="button" class="swatch" data-color="#e11d48" style="--swatch:#e11d48" title="Rose"></button>
+              <button type="button" class="swatch" data-color="#334155" style="--swatch:#334155" title="Slate"></button>
+              <label class="swatch-custom" title="Custom color">
+                <input type="color" id="customAccentColor" value="#f2b51d">
+                <span>+</span>
+              </label>
+            </div>
+
+            <label class="mt-10">Header Style</label>
+            <div class="header-style-row" id="headerStyleBtns">
+              <button type="button" class="style-pill active" data-header-style="dark">Charcoal</button>
+              <button type="button" class="style-pill" data-header-style="navy">Navy</button>
+              <button type="button" class="style-pill" data-header-style="light">Clean Light</button>
+            </div>
+          </div>
+
+          <div class="control-card">
+            <h3>Visible Sections</h3>
+            <p class="card-sub">Toggle sections on or off without losing your text.</p>
+            <div class="toggle-list">
+              <label class="toggle-item"><input type="checkbox" data-section="logo" checked><span>Brand Logo</span></label>
+              <label class="toggle-item"><input type="checkbox" data-section="validUntil" checked><span>Valid Until / Due Date</span></label>
+              <label class="toggle-item"><input type="checkbox" data-section="project" checked><span>Project Banner</span></label>
+              <label class="toggle-item"><input type="checkbox" data-section="payment" checked><span>Payment Details</span></label>
+              <label class="toggle-item"><input type="checkbox" data-section="terms" checked><span>Terms &amp; Notes</span></label>
+              <label class="toggle-item"><input type="checkbox" data-section="signature" checked><span>Authorised Signature</span></label>
+              <label class="toggle-item"><input type="checkbox" data-section="footer" checked><span>Bottom Footer Bar</span></label>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: BRAND & PROFILE -->
+        <section class="tab-pane" id="tab-brand" role="tabpanel" hidden>
+          <div class="control-card">
+            <h3>Business &amp; Personal Info</h3>
+            <p class="card-sub">Saved automatically for all future quotations &amp; invoices.</p>
+            <div class="field-stack">
+              <label>Brand / Business Name
+                <input data-k="bizName" id="bizNameInput" value="Pramuditha Nadun." placeholder="Your Brand Name">
+              </label>
+              <label>Your Name
+                <input data-k="personName" value="Pramuditha Nadun" placeholder="Full Name">
+              </label>
+              <label>Email
+                <input type="email" data-k="email" value="pramudithanadun@gmail.com" placeholder="you@example.com">
+              </label>
+              <label>Mobile / Phone
+                <input type="tel" data-k="phone" value="+94 123 456 789" placeholder="+94 ...">
+              </label>
+              <label>Portfolio / Website
+                <input type="url" data-k="portfolio" value="https://pramuditha.is-a.dev" placeholder="https://...">
+              </label>
+            </div>
+          </div>
+
+          <div class="control-card">
+            <h3>Bank / Payment Details</h3>
+            <div class="field-stack">
+              <label>Bank Name
+                <input data-k="bank" value="" placeholder="e.g. Commercial Bank">
+              </label>
+              <label>Account Name
+                <input data-k="accountName" value="" placeholder="Account holder name">
+              </label>
+              <label>Account Number
+                <input data-k="accountNumber" value="" placeholder="Account number">
+              </label>
+            </div>
+          </div>
+
+          <div class="control-card">
+            <h3>Logo &amp; Signature</h3>
+            <div class="media-block">
+              <div class="media-header">
+                <strong>Logo</strong>
+                <div class="media-actions">
+                  <label class="panel-btn">Upload<input type="file" id="logoInput" accept="image/*" hidden></label>
+                  <button type="button" class="panel-btn subtle" id="resetLogo">Reset</button>
+                </div>
+              </div>
+              <label class="toggle-item compact">
+                <input type="checkbox" id="invertLogoToggle" checked>
+                <span>Auto-invert logo on dark header</span>
+              </label>
+            </div>
+
+            <div class="media-block">
+              <div class="media-header">
+                <strong>Signature</strong>
+                <div class="media-actions">
+                  <label class="panel-btn">Upload<input type="file" id="signatureInput" accept="image/*" hidden></label>
+                  <button type="button" class="panel-btn subtle" id="resetSignature">Reset</button>
+                </div>
+              </div>
+              <div class="segmented small" role="group" aria-label="Signature style">
+                <button type="button" class="seg-btn active" data-sig-mode="image">Image</button>
+                <button type="button" class="seg-btn" data-sig-mode="typed">Typed</button>
+              </div>
+              <label id="typedSigWrap" hidden>Typed Signature Text
+                <input id="typedSigInput" data-k="typedSignature" value="Pramuditha Nadun" placeholder="Type signature">
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: HISTORY & DATA -->
+        <section class="tab-pane" id="tab-history" role="tabpanel" hidden>
+          <div class="control-card">
+            <div class="card-head-row">
+              <h3>Saved Documents</h3>
+              <button type="button" class="panel-btn subtle" id="saveSnapshotNow">Save Copy</button>
+            </div>
+            <p class="card-sub">Auto-saved when you print/PDF or start a new document.</p>
+            <div id="historyList" class="history-list"></div>
+          </div>
+
+          <div class="control-card">
+            <h3>Backup &amp; Templates</h3>
+            <p class="card-sub">Export your current quotation as a JSON template or import a saved one.</p>
+            <div class="btn-grid">
+              <button type="button" class="panel-btn" id="exportJson">Export JSON</button>
+              <label class="panel-btn">Import JSON<input type="file" id="importJson" accept="application/json" hidden></label>
+            </div>
+          </div>
+
+          <div class="control-card danger-card">
+            <h3>Reset Workspace</h3>
+            <p class="card-sub">Restores default fields and line items. Saved history stays intact.</p>
+            <button type="button" class="panel-btn danger" id="reset">Reset Current Document</button>
+          </div>
+        </section>
+      </div>
+    </aside>
   </div>
 
-  <section class="settings-panel" id="settingsPanel" hidden>
-    <div class="settings-heading">
-      <div><strong>Brand &amp; Personal Details</strong><span>These details remain the same on every invoice.</span></div>
-      <button type="button" id="closeSettings">Close</button>
-    </div>
-    <div class="settings-grid">
-      <label>Brand / Business Name<input data-k="bizName" value="Pramuditha Nadun."></label>
-      <label>Your Name<input data-k="personName" value="Pramuditha Nadun"></label>
-      <label>Email<input type="email" data-k="email" value="pramudithanadun@gmail.com"></label>
-      <label>Mobile<input type="tel" data-k="phone" value="+94 123 456 789"></label>
-      <label>Portfolio Website<input type="url" data-k="portfolio" value="https://pramuditha.is-a.dev"></label>
-      <label>Default Unit / Hourly Price (LKR)<input type="number" min="0" step="0.01" data-k="defaultUnitPrice" id="defaultUnitPrice" value="1800"></label>
-      <label>Bank<input data-k="bank" value=""></label>
-      <label>Account Name<input data-k="accountName" value=""></label>
-      <label>Account Number<input data-k="accountNumber" value=""></label>
-      <label class="logo-setting">Logo<input type="file" id="logoInput" accept="image/*"></label>
-      <label class="signature-setting">Signature<input type="file" id="signatureInput" accept="image/*"></label>
-    </div>
-  </section>
-
-  <section class="settings-panel history-panel" id="historyPanel" hidden>
-    <div class="settings-heading">
-      <div><strong>Invoice History</strong><span>View, load, or print previously saved invoices.</span></div>
-      <button type="button" id="closeHistory">Close</button>
-    </div>
-    <div id="historyList" class="history-list"></div>
-  </section>
-
-  <div class="page">
-    <header>
-      <div class="brand">
-        <div class="logo-wrap" id="logoWrap" title="Upload logo">
-          <img id="customLogo" alt="Logo" src="logo.avif">
-          <span id="logoFallback" hidden>PN</span>
-        </div>
-        <div contenteditable="true" id="brandName">Pramuditha<br>Nadun.</div>
-      </div>
-      <div>
-        <h1><input id="documentTitle" data-k="documentTitle" value="INVOICE"></h1>
-        <div class="meta">
-          <span>INVOICE NO.</span><input class="n" data-k="invoiceNo" value="INV / 0001" readonly>
-          <span>DATE</span><input class="n" data-k="docDate" id="docDate" readonly>
-        </div>
-      </div>
-    </header>
-
-    <main>
-      <div class="parties">
-        <div>
-          <h2>From</h2>
-          <input class="b" data-k="personName" value="Pramuditha Nadun">
-          <input data-k="phone" value="+94 123 456 789">
-          <input data-k="email" value="pramudithanadun@gmail.com">
-          <input data-k="portfolio" value="https://pramuditha.is-a.dev">
-        </div>
-        <div>
-          <div class="party-heading">
-            <h2>To</h2>
-            <button type="button" class="mini-clear" id="clearClient">Clear client</button>
-          </div>
-          <input class="b" data-k="clientName" value="Nelaka Fernando" placeholder="Client name">
-          <input class="opt" data-k="clientPhone" placeholder="Phone (optional)">
-          <input class="opt" data-k="clientEmail" placeholder="Email (optional)">
-          <input class="opt" data-k="clientAddress" placeholder="Address (optional)">
-        </div>
-      </div>
-
-      <div class="project">
-        <span>PROJECT:</span>
-        <input data-k="projectName" value="Art Gallery">
-      </div>
-
-      <div class="table-actions">
-        <button type="button" id="addItem">+ Add item</button>
-        <button type="button" id="applyUnitPrice">Set all unit prices</button>
-        <button type="button" id="clearItems">Clear items</button>
-        <button type="button" id="restoreItems">Restore default items</button>
-      </div>
-
-      <table>
-        <colgroup>
-          <col>
-          <col style="width:100px">
-          <col style="width:80px">
-          <col style="width:110px">
-        </colgroup>
-        <thead>
-          <tr>
-            <th>Description</th>
-            <th>Unit price</th>
-            <th>Hrs / Qty</th>
-            <th>Amount (LKR)</th>
-          </tr>
-        </thead>
-        <tbody id="invoiceRows"></tbody>
-      </table>
-
-      <div class="bottom">
-        <div>
-          <h2>Payment details</h2>
-          <div class="payment-editor">
-            <div><span>Bank:</span><input data-k="bank" value=""></div>
-            <div><span>Account name:</span><input data-k="accountName" value=""></div>
-            <div><span>Account number:</span><input data-k="accountNumber" value=""></div>
-          </div>
-          <br>
-          <h2>Terms</h2>
-          <textarea class="terms-editor" data-k="terms" rows="3">Work outside the items above is charged separately.
-Domain renewal and paid hosting upgrades are billed separately.</textarea>
-        </div>
-
-        <div>
-          <div class="line"><span>Subtotal</span><b id="subtotal">LKR 0.00</b></div>
-          <div class="totals-actions">
-            <button type="button" id="addDiscount">+ Discount</button>
-            <button type="button" id="addTax">+ Tax VAT</button>
-          </div>
-          <div class="line discount-row" id="discountRow" hidden>
-            <span>Discount %</span>
-            <input type="number" min="0" max="100" id="discountPct" value="0">
-            <b id="discountAmount">LKR 0.00</b>
-            <button type="button" class="remove-adjustment" id="removeDiscount" title="Remove discount">×</button>
-          </div>
-          <div class="line tax-row" id="taxRow" hidden>
-            <span>Tax VAT %</span>
-            <input type="number" min="0" max="100" id="taxPct" value="0">
-            <b id="taxAmount">LKR 0.00</b>
-            <button type="button" class="remove-adjustment" id="removeTax" title="Remove tax">×</button>
-          </div>
-          <div class="line total"><span>TOTAL DUE</span><span id="totalDue">LKR 0.00</span></div>
-          <div class="sign">
-            <div class="ink" id="signaturePreview" contenteditable="true"><img src="assets/signature.png" alt="Pramuditha Nadun signature"></div>
-            <div>Authorised signature</div>
-          </div>
-        </div>
-      </div>
-    </main>
-
-    <footer>
-      <input data-k="footerText" value="THANK YOU FOR YOUR BUSINESS">
-    </footer>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+    <span id="toastMsg"></span>
+    <button type="button" id="toastAction" hidden></button>
   </div>
 
   <script src="app.js"></script>

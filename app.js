@@ -4,7 +4,9 @@ const STORAGE_KEY = 'art-gallery-invoice-v1';
 const COUNT_KEY = 'art-gallery-invoice-count';
 const UNDO_INVOICE_KEY = 'art-gallery-invoice-new-backup';
 const HISTORY_KEY = 'art-gallery-invoice-history-v1';
-const fields = [...document.querySelectorAll('[data-k]')];
+
+const DEFAULT_LOGO = 'logo.avif';
+const DEFAULT_SIGNATURE = 'assets/signature.png';
 
 const defaultItems = [
   ['Requirement gathering', 'Scope and feature discussion', 1800, 2],
@@ -16,16 +18,173 @@ const defaultItems = [
   ['Domain', 'Domain registration', 8000, 1]
 ];
 
+const DEFAULT_SECTIONS = {
+  logo: true,
+  validUntil: true,
+  project: true,
+  payment: true,
+  terms: true,
+  signature: true,
+  footer: true
+};
+
+const fields = [...document.querySelectorAll('[data-k]')];
 let undoStack = [];
 let redoStack = [];
 let editSnapshot = null;
 let saveTimer = null;
+let toastTimer = null;
+let panelWasOpenBeforePreview = true;
 
+let state = {
+  docType: 'quotation',
+  accent: '#f2b51d',
+  headerTheme: 'dark',
+  invertLogo: true,
+  discountMode: 'pct', // 'pct' | 'flat'
+  signatureMode: 'image', // 'image' | 'typed'
+  signatureImage: DEFAULT_SIGNATURE,
+  sections: { ...DEFAULT_SECTIONS }
+};
+
+/* ==================== HELPERS ==================== */
 function growTextarea(el) {
+  if (!el) return;
   el.style.height = 'auto';
   el.style.height = el.scrollHeight + 'px';
 }
 
+function getCurrencyCode(currencyVal) {
+  const map = {
+    'LKR ': 'LKR',
+    '$': 'USD',
+    '€': 'EUR',
+    '£': 'GBP',
+    'A$ ': 'AUD',
+    '₹': 'INR'
+  };
+  return map[currencyVal] || currencyVal.trim() || 'LKR';
+}
+
+function getContrastInk(hex) {
+  const clean = (hex || '#f2b51d').replace('#', '');
+  if (clean.length !== 6) return '#1a1e26';
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.58 ? '#1a1e26' : '#ffffff';
+}
+
+function showToast(message, actionLabel = null, onAction = null) {
+  clearTimeout(toastTimer);
+  $('toastMsg').textContent = message;
+  const btn = $('toastAction');
+  if (actionLabel && onAction) {
+    btn.textContent = actionLabel;
+    btn.hidden = false;
+    btn.onclick = () => {
+      onAction();
+      $('toast').hidden = true;
+    };
+  } else {
+    btn.hidden = true;
+    btn.onclick = null;
+  }
+  $('toast').hidden = false;
+  toastTimer = setTimeout(() => {
+    $('toast').hidden = true;
+  }, 4500);
+}
+
+function formatAmount(amount, currency) {
+  return currency + Number(amount || 0).toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+}
+
+function formatToday() {
+  return new Intl.DateTimeFormat('en-US', {
+    year: 'numeric',
+    month: 'long',
+    day: '2-digit'
+  }).format(new Date());
+}
+
+/* ==================== THEME & SECTIONS ==================== */
+function applyTheme() {
+  const root = document.documentElement;
+  root.style.setProperty('--accent', state.accent);
+  root.style.setProperty('--accent-ink', getContrastInk(state.accent));
+
+  const page = $('documentPage');
+  page.dataset.headerTheme = state.headerTheme;
+  page.classList.toggle('invert-logo', state.invertLogo);
+
+  document.querySelectorAll('#accentSwatches .swatch').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.color.toLowerCase() === state.accent.toLowerCase());
+  });
+  $('customAccentColor').value = state.accent;
+
+  document.querySelectorAll('#headerStyleBtns .style-pill').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.headerStyle === state.headerTheme);
+  });
+  $('invertLogoToggle').checked = state.invertLogo;
+}
+
+function applySections() {
+  const s = state.sections;
+  $('logoWrap').hidden = !s.logo;
+  $('validUntilLabel').hidden = !s.validUntil;
+  $('validUntil').hidden = !s.validUntil;
+  $('projectSection').hidden = !s.project;
+  $('paymentSection').hidden = !s.payment;
+  $('termsSection').hidden = !s.terms;
+  $('signatureSection').hidden = !s.signature;
+  $('footerSection').hidden = !s.footer;
+
+  document.querySelectorAll('[data-section]').forEach(cb => {
+    cb.checked = s[cb.dataset.section] !== false;
+  });
+}
+
+function applyDocTypeUI() {
+  const isQuote = state.docType === 'quotation';
+  document.querySelectorAll('[data-doc-type]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.docType === state.docType);
+  });
+  $('docNoLabel').textContent = isQuote ? 'QUOTATION NO.' : 'INVOICE NO.';
+  $('validUntilLabel').textContent = isQuote ? 'VALID UNTIL' : 'DUE DATE';
+  $('totalLabel').textContent = isQuote ? 'ESTIMATED TOTAL' : 'TOTAL DUE';
+}
+
+function applySignatureUI() {
+  document.querySelectorAll('[data-sig-mode]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.sigMode === state.signatureMode);
+  });
+  $('typedSigWrap').hidden = state.signatureMode !== 'typed';
+
+  const preview = $('signaturePreview');
+  if (state.signatureMode === 'typed') {
+    preview.textContent = $('typedSigInput').value || 'Pramuditha Nadun';
+  } else {
+    const img = document.createElement('img');
+    img.src = state.signatureImage || DEFAULT_SIGNATURE;
+    img.alt = 'Authorised signature';
+    preview.replaceChildren(img);
+  }
+}
+
+function syncDynamicLabels() {
+  const code = getCurrencyCode($('currency').value);
+  $('amountColHeader').textContent = `Amount (${code})`;
+  $('defaultRateCurrency').textContent = code;
+  $('qtyColHeader').textContent = $('qtyLabel').value || 'Hrs / Qty';
+  $('discountModeBtn').textContent = state.discountMode === 'pct' ? '%' : code;
+}
+
+/* ==================== SNAPSHOT / UNDO / REDO ==================== */
 function getSnapshot() {
   return {
     fields: Object.fromEntries(fields.map(el => [el.dataset.k, el.value])),
@@ -37,40 +196,74 @@ function getSnapshot() {
       tr.querySelector('.qty').value
     ]),
     logo: $('customLogo').src,
-    signature: $('signaturePreview').innerHTML,
     discountVisible: !$('discountRow').hidden,
     taxVisible: !$('taxRow').hidden,
-    discountPct: $('discountPct').value,
-    taxPct: $('taxPct').value
+    discountValue: $('discountValue').value,
+    taxPct: $('taxPct').value,
+    state: {
+      ...state,
+      sections: { ...state.sections }
+    }
   };
 }
 
-function restoreSnapshot(snapshot) {
+function restoreSnapshot(snapshot, shouldSave = true) {
+  if (!snapshot) return;
+
+  if (snapshot.state) {
+    state = {
+      ...state,
+      ...snapshot.state,
+      sections: { ...DEFAULT_SECTIONS, ...(snapshot.state.sections || {}) }
+    };
+  }
+
   fields.forEach(el => {
     if (snapshot.fields && snapshot.fields[el.dataset.k] !== undefined) {
       el.value = snapshot.fields[el.dataset.k];
     }
   });
+
+  if (snapshot.brandName) {
+    $('brandName').innerHTML = snapshot.brandName;
+  } else if (snapshot.fields && snapshot.fields.bizName) {
+    $('brandName').textContent = snapshot.fields.bizName;
+  }
+
   $('invoiceRows').innerHTML = '';
-  (snapshot.rows || []).forEach(row => addItem(...row));
+  const rows = snapshot.rows && snapshot.rows.length ? snapshot.rows : [];
+  rows.forEach(row => addItem(...row));
+
   if (snapshot.logo) {
     $('customLogo').src = snapshot.logo;
     $('customLogo').hidden = false;
+    $('logoFallback').hidden = true;
   }
-  if (snapshot.signature && snapshot.signature.includes('<img')) {
-    $('signaturePreview').innerHTML = snapshot.signature;
-  } else {
-    $('signaturePreview').innerHTML = '<img src="assets/signature.png" alt="Pramuditha Nadun signature">';
+
+  // Backward compatibility with v1 snapshots
+  if (!snapshot.state && snapshot.signature && snapshot.signature.includes('<img')) {
+    const match = snapshot.signature.match(/src="([^"]+)"/);
+    if (match) state.signatureImage = match[1];
   }
-  if (snapshot.brandName) $('brandName').innerHTML = snapshot.brandName;
+
   $('discountRow').hidden = snapshot.discountVisible !== true;
   $('taxRow').hidden = snapshot.taxVisible !== true;
-  if (snapshot.discountPct !== undefined) $('discountPct').value = snapshot.discountPct;
+  if (snapshot.discountValue !== undefined) {
+    $('discountValue').value = snapshot.discountValue;
+  } else if (snapshot.discountPct !== undefined) {
+    $('discountValue').value = snapshot.discountPct;
+  }
   if (snapshot.taxPct !== undefined) $('taxPct').value = snapshot.taxPct;
+
+  applyTheme();
+  applySections();
+  applyDocTypeUI();
+  applySignatureUI();
+  syncDynamicLabels();
   syncAdjustmentButtons();
   syncOptionalFields();
-  updateTotals();
-  save();
+  document.querySelectorAll('textarea').forEach(growTextarea);
+  updateTotals(shouldSave);
 }
 
 function updateHistoryButtons() {
@@ -85,33 +278,37 @@ function pushUndo() {
   updateHistoryButtons();
 }
 
-function formatAmount(amount, currency) {
-  return currency + Number(amount).toLocaleString('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  });
-}
-
+/* ==================== LINE ITEMS ==================== */
 function addItem(title = 'New item', description = 'Item description', price = null, qty = 1) {
-  const defaultUnitPrice = parseFloat(document.querySelector('[data-k="defaultUnitPrice"]').value) || 1800;
+  const defaultUnitPrice = parseFloat($('defaultUnitPrice').value) || 0;
   if (price === null) price = defaultUnitPrice;
+
   const tr = document.createElement('tr');
   tr.innerHTML = `
     <td>
       <div class="item-description">
-        <input class="item-title b" value="">
-        <input class="item-description-text s" value="">
+        <input class="item-title b" value="" placeholder="Item title">
+        <input class="item-description-text" value="" placeholder="Optional details">
       </div>
-      <button type="button" class="row-remove" title="Remove item">x</button>
     </td>
-    <td><input class="n price" type="number" min="0" step="0.01" value="0"></td>
-    <td><input class="n qty" type="number" min="0" step="1" value="1"></td>
+    <td><input class="n price" type="number" min="0" step="0.01" value="0" aria-label="Unit price"></td>
+    <td><input class="n qty" type="number" min="0" step="any" value="1" aria-label="Quantity"></td>
     <td class="rowAmount"></td>
+    <td class="row-actions-cell editor-only">
+      <div class="row-actions">
+        <button type="button" class="row-act-btn move-up" title="Move up" aria-label="Move up">↑</button>
+        <button type="button" class="row-act-btn move-down" title="Move down" aria-label="Move down">↓</button>
+        <button type="button" class="row-act-btn dup" title="Duplicate row" aria-label="Duplicate row">⧉</button>
+        <button type="button" class="row-act-btn del" title="Remove row" aria-label="Remove row">×</button>
+      </div>
+    </td>
   `;
+
   tr.querySelector('.item-title').value = title;
   tr.querySelector('.item-description-text').value = description;
   tr.querySelector('.price').value = price;
   tr.querySelector('.qty').value = qty;
+
   tr.querySelector('.qty').addEventListener('input', () => {
     const descInput = tr.querySelector('.item-description-text');
     const hrs = Math.max(0, parseFloat(tr.querySelector('.qty').value) || 0);
@@ -126,22 +323,52 @@ function addItem(title = 'New item', description = 'Item description', price = n
         return `(${hrs} ${label})`;
       });
   });
-  tr.querySelector('.row-remove').onclick = () => {
+
+  tr.querySelector('.move-up').onclick = () => {
+    if (!tr.previousElementSibling) return;
+    pushUndo();
+    tr.parentNode.insertBefore(tr, tr.previousElementSibling);
+    save();
+  };
+
+  tr.querySelector('.move-down').onclick = () => {
+    if (!tr.nextElementSibling) return;
+    pushUndo();
+    tr.parentNode.insertBefore(tr.nextElementSibling, tr);
+    save();
+  };
+
+  tr.querySelector('.dup').onclick = () => {
+    pushUndo();
+    const newRow = addItem(
+      tr.querySelector('.item-title').value,
+      tr.querySelector('.item-description-text').value,
+      tr.querySelector('.price').value,
+      tr.querySelector('.qty').value
+    );
+    tr.parentNode.insertBefore(newRow, tr.nextElementSibling);
+    updateTotals();
+  };
+
+  tr.querySelector('.del').onclick = () => {
     pushUndo();
     tr.remove();
     updateTotals();
   };
+
   $('invoiceRows').appendChild(tr);
+  return tr;
 }
 
 function restoreDefaultItems() {
   $('invoiceRows').innerHTML = '';
-  const unitPrice = parseFloat(document.querySelector('[data-k="defaultUnitPrice"]').value) || 1800;
+  const unitPrice = parseFloat($('defaultUnitPrice').value) || 1800;
   defaultItems.forEach(item => addItem(item[0], item[1], item[2] === 1800 ? unitPrice : item[2], item[3]));
   updateTotals();
 }
 
-function updateTotals() {
+/* ==================== TOTALS & SYNC ==================== */
+function updateTotals(shouldSave = true) {
   const currency = $('currency').value;
   let subtotal = 0;
 
@@ -153,38 +380,66 @@ function updateTotals() {
     tr.querySelector('.rowAmount').textContent = formatAmount(amount, currency);
   });
 
-  const discountPct = Math.max(0, parseFloat($('discountPct').value) || 0);
-  const taxPct = Math.max(0, parseFloat($('taxPct').value) || 0);
-  const discountAmount = subtotal * discountPct / 100;
+  const discountRaw = Math.max(0, parseFloat($('discountValue').value) || 0);
+  const discountAmount = $('discountRow').hidden
+    ? 0
+    : state.discountMode === 'pct'
+      ? subtotal * Math.min(100, discountRaw) / 100
+      : Math.min(subtotal, discountRaw);
+
+  const taxPct = $('taxRow').hidden ? 0 : Math.max(0, parseFloat($('taxPct').value) || 0);
   const taxAmount = (subtotal - discountAmount) * taxPct / 100;
-  const total = subtotal - discountAmount + taxAmount;
+  const total = Math.max(0, subtotal - discountAmount + taxAmount);
 
   $('subtotal').textContent = formatAmount(subtotal, currency);
-  $('discountAmount').textContent = formatAmount(discountAmount, currency);
+  $('discountAmount').textContent = discountAmount > 0 ? `- ${formatAmount(discountAmount, currency)}` : formatAmount(0, currency);
   $('taxAmount').textContent = formatAmount(taxAmount, currency);
   $('totalDue').textContent = formatAmount(total, currency);
 
-  document.title = `${$('documentTitle').value} - ${document.querySelector('[data-k="clientName"]').value || 'Invoice'}`;
-  save();
+  const title = $('documentTitle').value || 'Quotation';
+  const client = document.querySelector('[data-k="clientName"]').value || 'Draft';
+  document.title = `${title} - ${client}`;
+
+  if (shouldSave) save();
 }
 
 function save() {
   clearTimeout(saveTimer);
-  $('saveStatus').textContent = 'Saving...';
-  saveTimer = setTimeout(() => $('saveStatus').textContent = 'Saved', 300);
+  const badge = $('saveStatus');
+  badge.textContent = 'Saving...';
+  badge.classList.add('saving');
+  saveTimer = setTimeout(() => {
+    badge.textContent = 'Saved';
+    badge.classList.remove('saving');
+  }, 260);
 
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(getSnapshot()));
   } catch (error) {
-    $('saveStatus').textContent = 'Not saved';
+    badge.textContent = 'Not saved';
   }
 }
 
 function syncOptionalFields() {
-  ['clientPhone', 'clientEmail', 'clientAddress'].forEach(key => {
-    const input = document.querySelector(`[data-k="${key}"]`);
-    input.hidden = input.value.trim().length === 0;
+  // Mark empty optional fields with .is-empty (visible in Edit Mode, hidden in Preview & Print)
+  document.querySelectorAll('.opt-field').forEach(input => {
+    const empty = input.value.trim().length === 0;
+    input.classList.toggle('is-empty', empty);
+    if (input.id === 'validUntil') {
+      $('validUntilLabel').classList.toggle('is-empty', empty);
+    }
   });
+
+  document.querySelectorAll('.opt-row').forEach(row => {
+    const input = row.querySelector('input');
+    row.classList.toggle('is-empty', !input || input.value.trim().length === 0);
+  });
+
+  // Hide entire payment section in Preview/Print if all 3 bank fields are empty
+  const allBankEmpty = ['bank', 'accountName', 'accountNumber'].every(
+    key => !document.querySelector(`.payment-editor [data-k="${key}"]`).value.trim()
+  );
+  $('paymentSection').classList.toggle('is-empty', allBankEmpty);
 }
 
 function syncAdjustmentButtons() {
@@ -196,15 +451,162 @@ function getInvoiceCount() {
   return Math.max(1, parseInt(localStorage.getItem(COUNT_KEY) || '1', 10));
 }
 
-function setInvoiceNumbers(count) {
-  document.querySelector('[data-k="invoiceNo"]').value = `INV / ${String(count).padStart(4, '0')}`;
-  document.querySelector('[data-k="docDate"]').value = new Intl.DateTimeFormat('en-US', {
-    year: 'numeric',
-    month: 'long',
-    day: '2-digit'
-  }).format(new Date());
+function formatDocNumber(count, docType = state.docType) {
+  const prefix = docType === 'quotation' ? 'QUO' : 'INV';
+  return `${prefix} / ${String(count).padStart(4, '0')}`;
 }
 
+function setDocumentNumbers(count) {
+  $('invoiceNo').value = formatDocNumber(count, state.docType);
+  $('docDate').value = formatToday();
+}
+
+/* ==================== HISTORY ==================== */
+function getInvoiceHistory() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(HISTORY_KEY));
+    return Array.isArray(raw) ? raw : [];
+  } catch (error) {
+    return [];
+  }
+}
+
+function saveToHistory(snapshot = getSnapshot()) {
+  const fieldsMap = snapshot.fields || {};
+  const invoiceNo = fieldsMap.invoiceNo || formatDocNumber(getInvoiceCount());
+  const entry = {
+    id: `${invoiceNo}-${Date.now()}`,
+    dedupeKey: `${invoiceNo}|${fieldsMap.clientName || ''}|${fieldsMap.projectName || ''}`,
+    invoiceNo,
+    docTitle: fieldsMap.documentTitle || 'QUOTATION',
+    docDate: fieldsMap.docDate || formatToday(),
+    clientName: fieldsMap.clientName || 'No client',
+    projectName: fieldsMap.projectName || 'Untitled project',
+    totalText: $('totalDue') ? $('totalDue').textContent : '',
+    savedAt: new Date().toISOString(),
+    snapshot
+  };
+
+  const history = getInvoiceHistory().filter(item => item.dedupeKey !== entry.dedupeKey && item.invoiceNo !== entry.invoiceNo);
+  history.unshift(entry);
+  if (history.length > 50) history.length = 50;
+  try {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+  } catch (error) {}
+  renderHistory();
+}
+
+function renderHistory() {
+  const list = $('historyList');
+  const history = getInvoiceHistory();
+  if (!history.length) {
+    list.innerHTML = '<div class="history-empty">No saved documents yet.<br>Click <strong>Save Copy</strong>, <strong>Print / PDF</strong>, or <strong>+ New</strong> to save a snapshot here.</div>';
+    return;
+  }
+
+  list.replaceChildren();
+  history.forEach(item => {
+    const card = document.createElement('div');
+    card.className = 'history-item';
+
+    const top = document.createElement('div');
+    top.className = 'history-top';
+
+    const title = document.createElement('div');
+    title.className = 'history-title';
+    title.textContent = `${item.invoiceNo} · ${item.clientName}`;
+
+    const total = document.createElement('div');
+    total.className = 'history-total';
+    total.textContent = item.totalText || '';
+
+    top.append(title, total);
+
+    const meta = document.createElement('div');
+    meta.className = 'history-meta';
+    meta.textContent = [item.projectName, item.docDate].filter(Boolean).join(' · ');
+
+    const actions = document.createElement('div');
+    actions.className = 'history-actions';
+
+    const loadBtn = document.createElement('button');
+    loadBtn.type = 'button';
+    loadBtn.className = 'panel-btn';
+    loadBtn.textContent = 'Load';
+    loadBtn.onclick = () => {
+      pushUndo();
+      restoreSnapshot(item.snapshot);
+      showToast(`Loaded ${item.invoiceNo}`);
+    };
+
+    const dupBtn = document.createElement('button');
+    dupBtn.type = 'button';
+    dupBtn.className = 'panel-btn subtle';
+    dupBtn.textContent = 'Duplicate';
+    dupBtn.onclick = () => {
+      pushUndo();
+      const nextCount = getInvoiceCount() + 1;
+      localStorage.setItem(COUNT_KEY, String(nextCount));
+      restoreSnapshot(item.snapshot, false);
+      setDocumentNumbers(nextCount);
+      updateTotals();
+      showToast(`Duplicated as ${$('invoiceNo').value}`);
+    };
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'panel-btn subtle';
+    delBtn.textContent = 'Delete';
+    delBtn.onclick = () => {
+      const updated = getInvoiceHistory().filter(h => h.id !== item.id);
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(updated));
+      } catch (error) {}
+      renderHistory();
+    };
+
+    actions.append(loadBtn, dupBtn, delBtn);
+    card.append(top, meta, actions);
+    list.appendChild(card);
+  });
+}
+
+/* ==================== PANEL & MODE CONTROLS ==================== */
+function setPanelOpen(open) {
+  document.body.classList.toggle('panel-open', open);
+  $('togglePanel').classList.toggle('active', open);
+  $('togglePanel').setAttribute('aria-expanded', String(open));
+}
+
+function setMode(isEdit) {
+  document.body.classList.toggle('edit-mode', isEdit);
+  $('modeEdit').classList.toggle('active', isEdit);
+  $('modeEdit').setAttribute('aria-pressed', String(isEdit));
+  $('modePreview').classList.toggle('active', !isEdit);
+  $('modePreview').setAttribute('aria-pressed', String(!isEdit));
+
+  if (!isEdit) {
+    panelWasOpenBeforePreview = document.body.classList.contains('panel-open');
+    setPanelOpen(false);
+  } else if (panelWasOpenBeforePreview && window.innerWidth > 1220) {
+    setPanelOpen(true);
+  }
+}
+
+function switchTab(tabName) {
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    const active = btn.dataset.tab === tabName;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', String(active));
+  });
+  document.querySelectorAll('.tab-pane').forEach(pane => {
+    pane.hidden = pane.id !== `tab-${tabName}`;
+    pane.classList.toggle('active', !pane.hidden);
+  });
+  if (tabName === 'history') renderHistory();
+}
+
+/* ==================== INITIAL LOAD ==================== */
 function load() {
   let saved = null;
   try {
@@ -212,41 +614,33 @@ function load() {
   } catch (error) {}
 
   if (saved) {
-    fields.forEach(el => {
-      if (saved.fields && saved.fields[el.dataset.k] !== undefined) {
-        el.value = saved.fields[el.dataset.k];
-      }
-    });
-    if (saved.rows && saved.rows.length) {
-      saved.rows.forEach(row => addItem(...row));
-    } else {
-      restoreDefaultItems();
-    }
-    if (saved.logo) {
-      $('customLogo').src = saved.logo;
-    }
-    if (saved.signature && saved.signature.includes('<img')) {
-      $('signaturePreview').innerHTML = saved.signature;
-    } else {
-      $('signaturePreview').innerHTML = '<img src="assets/signature.png" alt="Pramuditha Nadun signature">';
-    }
-    if (saved.discountPct !== undefined) $('discountPct').value = saved.discountPct;
-    if (saved.taxPct !== undefined) $('taxPct').value = saved.taxPct;
-    $('discountRow').hidden = !(saved.discountVisible === true && parseFloat(saved.discountPct || '0') > 0);
-    $('taxRow').hidden = !(saved.taxVisible === true && parseFloat(saved.taxPct || '0') > 0);
+    restoreSnapshot(saved, false);
+    if (!$('docDate').value) $('docDate').value = formatToday();
+    if (!$('invoiceNo').value) $('invoiceNo').value = formatDocNumber(getInvoiceCount());
   } else {
     restoreDefaultItems();
+    setDocumentNumbers(getInvoiceCount());
+    applyTheme();
+    applySections();
+    applyDocTypeUI();
+    applySignatureUI();
+    syncDynamicLabels();
+    syncAdjustmentButtons();
+    syncOptionalFields();
+    document.querySelectorAll('textarea').forEach(growTextarea);
+    updateTotals(false);
   }
 
-  setInvoiceNumbers(getInvoiceCount());
-  syncOptionalFields();
-  syncAdjustmentButtons();
-  document.querySelectorAll('textarea').forEach(growTextarea);
-  updateTotals();
+  // Collapse panel by default on narrower screens so canvas is immediately visible
+  if (window.innerWidth <= 1220) {
+    setPanelOpen(false);
+  }
+  renderHistory();
 }
 
 load();
 
+/* ==================== EVENT LISTENERS ==================== */
 document.addEventListener('focusin', event => {
   if (event.target.matches('input, textarea, [contenteditable]')) {
     editSnapshot = getSnapshot();
@@ -254,16 +648,27 @@ document.addEventListener('focusin', event => {
 });
 
 document.addEventListener('input', event => {
-  if (event.target.id === 'brandName') {
-    const setting = document.querySelector('.settings-grid [data-k="bizName"]');
-    if (setting) setting.value = event.target.innerText.replace(/\n/g, ' ');
+  const target = event.target;
+
+  // Two-way sync between header #brandName and settings bizName
+  if (target.id === 'brandName') {
+    $('bizNameInput').value = target.innerText.replace(/\n+/g, ' ').trim();
+  } else if (target.id === 'bizNameInput') {
+    $('brandName').textContent = target.value;
   }
-  if (event.target.dataset.k) {
-    document.querySelectorAll(`[data-k="${event.target.dataset.k}"]`).forEach(el => {
-      if (el !== event.target) el.value = event.target.value;
+
+  if (target.dataset.k) {
+    document.querySelectorAll(`[data-k="${target.dataset.k}"]`).forEach(el => {
+      if (el !== target) el.value = target.value;
     });
   }
-  if (event.target.tagName === 'TEXTAREA') growTextarea(event.target);
+
+  if (target.id === 'typedSigInput' && state.signatureMode === 'typed') {
+    applySignatureUI();
+  }
+
+  if (target.tagName === 'TEXTAREA') growTextarea(target);
+  syncDynamicLabels();
   syncOptionalFields();
   updateTotals();
 });
@@ -275,21 +680,116 @@ document.addEventListener('change', event => {
     editSnapshot = null;
     updateHistoryButtons();
   }
+  syncDynamicLabels();
+  syncOptionalFields();
   updateTotals();
 });
 
-$('editMode').onclick = () => {
-  document.body.classList.toggle('edit-mode');
-  const active = document.body.classList.contains('edit-mode');
-  $('editMode').textContent = active ? 'Editing On' : 'Preview Mode';
-  $('editMode').setAttribute('aria-pressed', String(active));
+// Keyboard shortcuts
+document.addEventListener('keydown', event => {
+  const isMod = event.ctrlKey || event.metaKey;
+  const inField = event.target.matches('input, textarea, [contenteditable]');
+
+  if (event.key === 'Escape' && document.body.classList.contains('panel-open') && window.innerWidth <= 1220) {
+    setPanelOpen(false);
+  }
+
+  if (isMod && !inField && event.key.toLowerCase() === 'z') {
+    event.preventDefault();
+    if (event.shiftKey) {
+      $('redoAction').click();
+    } else {
+      $('undoAction').click();
+    }
+  } else if (isMod && !inField && event.key.toLowerCase() === 'y') {
+    event.preventDefault();
+    $('redoAction').click();
+  }
+});
+
+// Document type switcher (Quotation / Invoice)
+document.querySelectorAll('[data-doc-type]').forEach(btn => {
+  btn.onclick = () => {
+    const nextType = btn.dataset.docType;
+    if (nextType === state.docType) return;
+    pushUndo();
+    state.docType = nextType;
+    const currentTitle = $('documentTitle').value.trim().toUpperCase();
+    if (!currentTitle || currentTitle === 'QUOTATION' || currentTitle === 'INVOICE') {
+      $('documentTitle').value = nextType === 'quotation' ? 'QUOTATION' : 'INVOICE';
+    }
+    const currentNo = $('invoiceNo').value.trim();
+    if (/^(QUO|INV)\s*\/\s*\d+$/i.test(currentNo)) {
+      const numPart = currentNo.split('/')[1].trim();
+      $('invoiceNo').value = `${nextType === 'quotation' ? 'QUO' : 'INV'} / ${numPart}`;
+    }
+    applyDocTypeUI();
+    updateTotals();
+  };
+});
+
+// Edit / Preview mode
+$('modeEdit').onclick = () => setMode(true);
+$('modePreview').onclick = () => setMode(false);
+
+// Panel toggle & tabs
+$('togglePanel').onclick = () => {
+  const open = !document.body.classList.contains('panel-open');
+  if (open && !document.body.classList.contains('edit-mode')) {
+    setMode(true);
+  }
+  setPanelOpen(open);
+};
+$('closePanel').onclick = () => setPanelOpen(false);
+$('panelBackdrop').onclick = () => setPanelOpen(false);
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.onclick = () => switchTab(btn.dataset.tab);
+});
+
+// Theme controls
+document.querySelectorAll('#accentSwatches .swatch').forEach(btn => {
+  btn.onclick = () => {
+    pushUndo();
+    state.accent = btn.dataset.color;
+    applyTheme();
+    save();
+  };
+});
+
+$('customAccentColor').addEventListener('input', event => {
+  state.accent = event.target.value;
+  applyTheme();
+  save();
+});
+
+document.querySelectorAll('#headerStyleBtns .style-pill').forEach(btn => {
+  btn.onclick = () => {
+    pushUndo();
+    state.headerTheme = btn.dataset.headerStyle;
+    applyTheme();
+    save();
+  };
+});
+
+$('invertLogoToggle').onchange = event => {
+  pushUndo();
+  state.invertLogo = event.target.checked;
+  applyTheme();
+  save();
 };
 
-$('toggleSettings').onclick = () => {
-  $('settingsPanel').hidden = !$('settingsPanel').hidden;
-};
-$('closeSettings').onclick = () => $('settingsPanel').hidden = true;
+// Section visibility toggles
+document.querySelectorAll('[data-section]').forEach(cb => {
+  cb.onchange = () => {
+    pushUndo();
+    state.sections[cb.dataset.section] = cb.checked;
+    applySections();
+    save();
+  };
+});
 
+// Undo / Redo
 $('undoAction').onclick = () => {
   if (!undoStack.length) return;
   redoStack.push(getSnapshot());
@@ -304,31 +804,40 @@ $('redoAction').onclick = () => {
   updateHistoryButtons();
 };
 
+// Line item actions
 $('addItem').onclick = () => {
   pushUndo();
-  addItem();
+  const tr = addItem();
   updateTotals();
+  tr.querySelector('.item-title').focus();
+  tr.querySelector('.item-title').select();
 };
 
 $('clearItems').onclick = () => {
   pushUndo();
   $('invoiceRows').innerHTML = '';
   updateTotals();
+  showToast('Cleared all line items', 'Undo', () => $('undoAction').click());
 };
 
 $('restoreItems').onclick = () => {
   pushUndo();
   restoreDefaultItems();
+  showToast('Restored default line items');
 };
 
-$('applyUnitPrice').onclick = () => {
+function applyDefaultRateToAll() {
   pushUndo();
   const unitPrice = parseFloat($('defaultUnitPrice').value) || 0;
   [...$('invoiceRows').children].forEach(tr => {
     tr.querySelector('.price').value = unitPrice;
   });
   updateTotals();
-};
+  showToast(`Applied ${formatAmount(unitPrice, $('currency').value)} to all items`);
+}
+
+$('applyUnitPrice').onclick = applyDefaultRateToAll;
+$('applyUnitPricePanel').onclick = applyDefaultRateToAll;
 
 $('clearClient').onclick = () => {
   pushUndo();
@@ -339,18 +848,27 @@ $('clearClient').onclick = () => {
   updateTotals();
 };
 
+// Discount & Tax
 $('addDiscount').onclick = () => {
   pushUndo();
   $('discountRow').hidden = false;
-  $('discountPct').value = '0';
+  $('discountValue').value = '0';
   syncAdjustmentButtons();
+  updateTotals();
+  $('discountValue').focus();
+};
+
+$('discountModeBtn').onclick = () => {
+  pushUndo();
+  state.discountMode = state.discountMode === 'pct' ? 'flat' : 'pct';
+  syncDynamicLabels();
   updateTotals();
 };
 
 $('removeDiscount').onclick = () => {
   pushUndo();
   $('discountRow').hidden = true;
-  $('discountPct').value = '0';
+  $('discountValue').value = '0';
   syncAdjustmentButtons();
   updateTotals();
 };
@@ -361,6 +879,7 @@ $('addTax').onclick = () => {
   $('taxPct').value = '0';
   syncAdjustmentButtons();
   updateTotals();
+  $('taxPct').focus();
 };
 
 $('removeTax').onclick = () => {
@@ -371,137 +890,49 @@ $('removeTax').onclick = () => {
   updateTotals();
 };
 
+// New document & Undo via toast
 $('newInvoice').onclick = () => {
   saveToHistory();
   sessionStorage.setItem(UNDO_INVOICE_KEY, JSON.stringify(getSnapshot()));
   const nextCount = getInvoiceCount() + 1;
   localStorage.setItem(COUNT_KEY, String(nextCount));
-  ['clientName', 'clientPhone', 'clientEmail', 'clientAddress', 'projectName'].forEach(key => {
-    document.querySelector(`[data-k="${key}"]`).value = '';
+  ['clientName', 'clientPhone', 'clientEmail', 'clientAddress', 'projectName', 'validUntil'].forEach(key => {
+    const el = document.querySelector(`[data-k="${key}"]`);
+    if (el) el.value = '';
   });
   restoreDefaultItems();
-  setInvoiceNumbers(nextCount);
-  $('undoInvoice').hidden = false;
+  setDocumentNumbers(nextCount);
+  syncOptionalFields();
   updateTotals();
+
+  showToast(`Created ${$('invoiceNo').value}`, 'Undo', () => {
+    let backup = null;
+    try {
+      backup = JSON.parse(sessionStorage.getItem(UNDO_INVOICE_KEY));
+    } catch (error) {}
+    if (!backup) return;
+    restoreSnapshot(backup);
+    localStorage.setItem(COUNT_KEY, String(Math.max(1, getInvoiceCount() - 1)));
+    sessionStorage.removeItem(UNDO_INVOICE_KEY);
+  });
 };
 
-$('undoInvoice').onclick = () => {
-  let snapshot = null;
-  try {
-    snapshot = JSON.parse(sessionStorage.getItem(UNDO_INVOICE_KEY));
-  } catch (error) {}
-  if (!snapshot) return;
-  restoreSnapshot(snapshot);
-  localStorage.setItem(COUNT_KEY, String(getInvoiceCount() - 1));
-  setInvoiceNumbers(getInvoiceCount());
-  sessionStorage.removeItem(UNDO_INVOICE_KEY);
-  $('undoInvoice').hidden = true;
-};
-
+// Print / Save PDF
 $('print').onclick = () => {
   saveToHistory();
   window.print();
 };
 
-function getInvoiceHistory() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(HISTORY_KEY));
-    return Array.isArray(raw) ? raw : [];
-  } catch (error) {
-    return [];
-  }
-}
-
-function saveToHistory(snapshot = getSnapshot()) {
-  const fieldsMap = snapshot.fields || {};
-  const invoiceNo = fieldsMap.invoiceNo || 'INV / 0001';
-  const entry = {
-    id: invoiceNo,
-    invoiceNo,
-    docDate: fieldsMap.docDate || '',
-    clientName: fieldsMap.clientName || 'No client',
-    projectName: fieldsMap.projectName || 'Untitled project',
-    totalText: $('totalAmount') ? $('totalAmount').textContent : '',
-    savedAt: new Date().toISOString(),
-    snapshot
-  };
-  const history = getInvoiceHistory().filter(item => item.id !== entry.id);
-  history.unshift(entry);
-  if (history.length > 50) history.length = 50;
-  try {
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
-  } catch (error) {}
-  if (!$('historyPanel').hidden) renderHistory();
-}
-
-function renderHistory() {
-  const list = $('historyList');
-  const history = getInvoiceHistory();
-  if (!history.length) {
-    list.innerHTML = '<div class="history-empty">No saved invoices yet. Invoices are saved automatically when you print/save as PDF or create a new invoice.</div>';
-    return;
-  }
-  list.replaceChildren();
-  history.forEach(item => {
-    const row = document.createElement('div');
-    row.className = 'history-item';
-
-    const info = document.createElement('div');
-    info.className = 'history-info';
-
-    const title = document.createElement('div');
-    title.className = 'history-title';
-    title.textContent = `${item.invoiceNo} · ${item.clientName}`;
-
-    const meta = document.createElement('div');
-    meta.className = 'history-meta';
-    meta.textContent = [item.projectName, item.docDate, item.totalText].filter(Boolean).join(' · ');
-
-    info.append(title, meta);
-
-    const actions = document.createElement('div');
-    actions.className = 'history-actions';
-
-    const viewBtn = document.createElement('button');
-    viewBtn.type = 'button';
-    viewBtn.textContent = 'View';
-    viewBtn.onclick = () => {
-      pushUndo();
-      restoreSnapshot(item.snapshot);
-      $('historyPanel').hidden = true;
-    };
-
-    const deleteBtn = document.createElement('button');
-    deleteBtn.type = 'button';
-    deleteBtn.textContent = 'Delete';
-    deleteBtn.onclick = () => {
-      const updated = getInvoiceHistory().filter(h => h.id !== item.id);
-      try {
-        localStorage.setItem(HISTORY_KEY, JSON.stringify(updated));
-      } catch (error) {}
-      renderHistory();
-    };
-
-    actions.append(viewBtn, deleteBtn);
-    row.append(info, actions);
-    list.appendChild(row);
-  });
-}
-
-$('toggleHistory').onclick = () => {
-  const panel = $('historyPanel');
-  panel.hidden = !panel.hidden;
-  if (!panel.hidden) {
-    if ($('settingsPanel')) $('settingsPanel').hidden = true;
-    renderHistory();
-  }
+$('saveSnapshotNow').onclick = () => {
+  saveToHistory();
+  showToast(`Saved ${$('invoiceNo').value} to History`);
 };
 
-$('closeHistory').onclick = () => {
-  $('historyPanel').hidden = true;
+// Logo & Signature uploads
+$('logoWrap').onclick = () => {
+  if (document.body.classList.contains('edit-mode')) $('logoInput').click();
 };
 
-$('logoWrap').onclick = () => $('logoInput').click();
 $('logoInput').onchange = event => {
   const file = event.target.files[0];
   if (!file) return;
@@ -510,10 +941,30 @@ $('logoInput').onchange = event => {
     pushUndo();
     $('customLogo').src = reader.result;
     $('customLogo').hidden = false;
+    $('logoFallback').hidden = true;
     save();
+    showToast('Logo updated');
   };
   reader.readAsDataURL(file);
 };
+
+$('resetLogo').onclick = () => {
+  pushUndo();
+  $('customLogo').src = DEFAULT_LOGO;
+  $('customLogo').hidden = false;
+  $('logoFallback').hidden = true;
+  save();
+  showToast('Logo reset to default');
+};
+
+document.querySelectorAll('[data-sig-mode]').forEach(btn => {
+  btn.onclick = () => {
+    pushUndo();
+    state.signatureMode = btn.dataset.sigMode;
+    applySignatureUI();
+    save();
+  };
+});
 
 $('signatureInput').onchange = event => {
   const file = event.target.files[0];
@@ -521,26 +972,69 @@ $('signatureInput').onchange = event => {
   const reader = new FileReader();
   reader.onload = () => {
     pushUndo();
-    const image = document.createElement('img');
-    image.src = reader.result;
-    $('signaturePreview').replaceChildren(image);
+    state.signatureMode = 'image';
+    state.signatureImage = reader.result;
+    applySignatureUI();
     save();
+    showToast('Signature updated');
   };
   reader.readAsDataURL(file);
 };
 
+$('resetSignature').onclick = () => {
+  pushUndo();
+  state.signatureMode = 'image';
+  state.signatureImage = DEFAULT_SIGNATURE;
+  applySignatureUI();
+  save();
+  showToast('Signature reset to default');
+};
+
+// Export / Import JSON
+$('exportJson').onclick = () => {
+  const data = JSON.stringify(getSnapshot(), null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const safeNo = ($('invoiceNo').value || 'quotation').replace(/[^a-z0-9-_]+/gi, '_');
+  a.href = url;
+  a.download = `${safeNo}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Exported JSON template');
+};
+
+$('importJson').onchange = event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      pushUndo();
+      restoreSnapshot(parsed);
+      showToast('Imported JSON template');
+    } catch (err) {
+      showToast('Invalid JSON file');
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+};
+
+// Reset current document
 let resetArmed = false;
 $('reset').onclick = event => {
   if (!resetArmed) {
     resetArmed = true;
-    event.target.textContent = 'Click again';
+    event.target.textContent = 'Click again to confirm reset';
     setTimeout(() => {
       resetArmed = false;
-      event.target.textContent = 'Reset';
+      event.target.textContent = 'Reset Current Document';
     }, 3000);
     return;
   }
-  pushUndo();
   localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(COUNT_KEY);
   location.reload();
 };
