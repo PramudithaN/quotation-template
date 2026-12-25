@@ -1356,6 +1356,11 @@ footer input {
   cursor: pointer;
 }
 
+.sheet-handle,
+.mobile-dock {
+  display: none;
+}
+
 /* ==================== RESPONSIVE ==================== */
 @media (max-width: 1220px) {
   .studio-panel {
@@ -1462,25 +1467,119 @@ footer input {
 
 @media screen and (max-width: 640px) {
   .topbar {
-    justify-content: center;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    padding: 6px 8px;
+    gap: 4px;
+    height: 46px;
+  }
+
+  .topbar-center .segmented,
+  #togglePanel,
+  .save-badge {
+    display: none;
   }
 
   .topbar-left,
   .topbar-center,
   .topbar-right {
-    flex-wrap: wrap;
-    justify-content: center;
+    gap: 4px;
   }
 
-  .save-badge {
-    display: none;
+  .seg-btn {
+    padding: 5px 7px;
+    font-size: 11px;
+  }
+
+  .icon-btn {
+    width: 28px;
+    height: 28px;
+  }
+
+  .top-btn {
+    height: 30px;
+    padding: 0 8px;
+    font-size: 11px;
+    gap: 4px;
+  }
+
+  .top-btn.primary-cta {
+    padding: 0 9px;
+  }
+
+  .canvas-area {
+    padding: 10px 8px 88px;
+  }
+
+  /* Clear touch-friendly input boxes in Edit Mode */
+  body.edit-mode .page input,
+  body.edit-mode .page textarea,
+  body.edit-mode .editable-block {
+    border-color: rgba(148, 163, 184, 0.35);
+    background: rgba(248, 250, 252, 0.85);
+    padding: 7px 10px;
+    margin: 2px 0;
+    min-height: 38px;
+    font-size: 14px;
+    border-radius: 7px;
+  }
+
+  body.edit-mode .doc-header input,
+  body.edit-mode .doc-header .editable-block,
+  body.edit-mode footer input {
+    border-color: rgba(255, 255, 255, 0.24);
+    background: rgba(255, 255, 255, 0.08);
+    padding: 6px 10px;
+    margin: 2px 0;
+  }
+
+  body.edit-mode .page[data-header-theme="light"] .doc-header input,
+  body.edit-mode .page[data-header-theme="light"] .doc-header .editable-block {
+    border-color: rgba(148, 163, 184, 0.4);
+    background: #f8fafc;
+  }
+
+  body.edit-mode h1 input {
+    font-size: 24px;
+    min-height: 42px;
+  }
+
+  .mini-btn,
+  .table-actions button,
+  .totals-actions button {
+    padding: 8px 12px;
+    font-size: 12px;
+    min-height: 36px;
+  }
+
+  /* Bottom-sheet Customize Drawer on mobile */
+  .sheet-handle {
+    display: flex;
+    justify-content: center;
+    padding: 8px 0 2px;
+    background: #fff;
+    border-radius: 18px 18px 0 0;
+  }
+
+  .sheet-handle span {
+    width: 40px;
+    height: 4px;
+    border-radius: 999px;
+    background: #cbd5e1;
   }
 
   .studio-panel {
     width: 100%;
     max-width: 100vw;
-    top: 0;
-    height: 100dvh;
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 68dvh;
+    border-left: 0;
+    border-top: 1px solid var(--panel-border);
+    border-radius: 18px 18px 0 0;
+    box-shadow: 0 -14px 40px rgba(0, 0, 0, 0.38);
     z-index: 50;
   }
 
@@ -1489,7 +1588,41 @@ footer input {
     z-index: 45;
   }
 
-  /* Responsive card-style line items on narrow phones */
+  .tab-btn {
+    padding: 9px 8px;
+    font-size: 13px;
+  }
+
+  .panel-close {
+    width: 36px;
+    height: 36px;
+    font-size: 22px;
+  }
+
+  .swatch,
+  .swatch-custom {
+    width: 36px;
+    height: 36px;
+  }
+
+  .style-pill,
+  .panel-btn {
+    min-height: 38px;
+    font-size: 12.5px;
+  }
+
+  .control-card input[type="text"],
+  .control-card input[type="email"],
+  .control-card input[type="tel"],
+  .control-card input[type="url"],
+  .control-card input[type="number"],
+  .control-card input:not([type]),
+  .control-card select {
+    min-height: 40px;
+    font-size: 15px;
+  }
+
+  /* Card-style line items on phones */
   #itemsTable,
   #itemsTable tbody {
     display: block;
@@ -1508,10 +1641,13 @@ footer input {
       "desc desc desc"
       "price qty amount"
       "actions actions actions";
-    gap: 6px 10px;
-    padding: 12px 4px;
-    border-bottom: 1px solid var(--line);
-    align-items: center;
+    gap: 8px 10px;
+    padding: 12px;
+    margin-bottom: 10px;
+    background: #f9fafb;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    align-items: end;
   }
 
   #itemsTable td {
@@ -1538,52 +1674,114 @@ footer input {
   #itemsTable td:nth-child(4) {
     grid-area: amount;
     text-align: right;
-    align-self: end;
-    padding-bottom: 3px;
+    padding-bottom: 8px;
+    font-size: 14px;
   }
 
   #itemsTable td:nth-child(5) {
     grid-area: actions;
-    text-align: right;
-    padding-top: 4px;
+    padding-top: 6px;
+    border-top: 1px dashed var(--line);
   }
 
   #itemsTable td:nth-child(2)::before {
     content: "Unit price";
     display: block;
-    font-size: 10px;
+    font-size: 10.5px;
     font-weight: 700;
     text-transform: uppercase;
     color: var(--muted);
-    margin-bottom: 2px;
+    margin-bottom: 3px;
   }
 
   #itemsTable td:nth-child(3)::before {
     content: "Qty / Hrs";
     display: block;
-    font-size: 10px;
+    font-size: 10.5px;
     font-weight: 700;
     text-transform: uppercase;
     color: var(--muted);
-    margin-bottom: 2px;
+    margin-bottom: 3px;
   }
 
   #itemsTable td .n {
     text-align: left;
-    background: var(--soft);
-    border-radius: 4px;
-    padding: 4px 6px;
+    background: #fff !important;
+    border: 1px solid #d0d5dd !important;
+    border-radius: 7px;
+    padding: 6px 10px;
     margin: 0;
+    min-height: 40px;
+    font-size: 15px;
   }
 
   .row-actions {
     opacity: 1;
+    width: 100%;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .row-act-btn {
+    width: 36px;
+    height: 34px;
+    font-size: 14px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+  }
+
+  .add-item-bar {
+    padding: 13px;
+    font-size: 14px;
+    border-radius: 9px;
+  }
+
+  /* Thumb-friendly Mobile Bottom Dock */
+  .mobile-dock {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr 1fr;
+    gap: 8px;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 38;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+    background: var(--topbar-bg);
+    border-top: 1px solid var(--topbar-border);
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.28);
+  }
+
+  body:not(.edit-mode) .mobile-dock {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .dock-btn {
+    height: 42px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    font: 700 13px Inter, sans-serif;
+    cursor: pointer;
+  }
+
+  .dock-btn.active {
+    background: #2f333f;
+    border-color: rgba(255, 255, 255, 0.35);
+  }
+
+  .dock-btn.dock-accent {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: transparent;
   }
 
   .toast {
     left: 12px;
     right: 12px;
-    bottom: 12px;
+    bottom: 72px;
     justify-content: space-between;
   }
 }
@@ -1608,6 +1806,8 @@ footer input {
   .topbar,
   .studio-panel,
   .panel-backdrop,
+  .mobile-dock,
+  .sheet-handle,
   .toast,
   .editor-only,
   .col-actions,

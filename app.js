@@ -591,6 +591,11 @@ function setMode(isEdit) {
   } else if (panelWasOpenBeforePreview && window.innerWidth > 1220) {
     setPanelOpen(true);
   }
+
+  if ($('mobileModeToggle')) {
+    $('mobileModeToggle').textContent = isEdit ? 'Preview' : 'Edit Doc';
+    $('mobileModeToggle').classList.toggle('active', !isEdit);
+  }
 }
 
 function switchTab(tabName) {
@@ -731,6 +736,33 @@ document.querySelectorAll('[data-doc-type]').forEach(btn => {
 // Edit / Preview mode
 $('modeEdit').onclick = () => setMode(true);
 $('modePreview').onclick = () => setMode(false);
+
+if ($('mobileModeToggle')) {
+  $('mobileModeToggle').onclick = () => {
+    setMode(!document.body.classList.contains('edit-mode'));
+  };
+}
+
+if ($('mobileAddItem')) {
+  $('mobileAddItem').onclick = () => {
+    if (!document.body.classList.contains('edit-mode')) setMode(true);
+    pushUndo();
+    const tr = addItem();
+    updateTotals();
+    tr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(() => {
+      const titleInput = tr.querySelector('.item-title');
+      if (titleInput) {
+        titleInput.focus();
+        titleInput.select();
+      }
+    }, 180);
+  };
+}
+
+if ($('mobileOpenPanel')) {
+  $('mobileOpenPanel').onclick = () => $('togglePanel').click();
+}
 
 // Panel toggle & tabs
 $('togglePanel').onclick = () => {

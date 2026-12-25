@@ -199,6 +199,7 @@ Domain renewal and paid hosting upgrades are billed separately.</textarea>
     <div class="panel-backdrop" id="panelBackdrop"></div>
 
     <aside class="studio-panel" id="studioPanel" aria-label="Customization panel">
+      <div class="sheet-handle editor-only" aria-hidden="true"><span></span></div>
       <div class="panel-header">
         <div class="panel-tabs" role="tablist">
           <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="customize">Customize</button>
@@ -384,6 +385,12 @@ Domain renewal and paid hosting upgrades are billed separately.</textarea>
       </div>
     </aside>
   </div>
+
+  <nav class="mobile-dock" aria-label="Mobile quick actions">
+    <button type="button" class="dock-btn" id="mobileModeToggle">Preview</button>
+    <button type="button" class="dock-btn dock-accent editor-only" id="mobileAddItem">+ Add Item</button>
+    <button type="button" class="dock-btn" id="mobileOpenPanel">Customize</button>
+  </nav>
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden>
     <span id="toastMsg"></span>
