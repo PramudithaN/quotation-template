@@ -200,6 +200,10 @@ function getSnapshot() {
     taxVisible: !$('taxRow').hidden,
     discountValue: $('discountValue').value,
     taxPct: $('taxPct').value,
+    payments: [...$('paymentRows').children].map(row => ({
+      label: row.querySelector('.payment-label').value,
+      amount: row.querySelector('.payment-amount-input').value
+    })),
     state: {
       ...state,
       sections: { ...state.sections }
@@ -254,6 +258,11 @@ function restoreSnapshot(snapshot, shouldSave = true) {
     $('discountValue').value = snapshot.discountPct;
   }
   if (snapshot.taxPct !== undefined) $('taxPct').value = snapshot.taxPct;
+
+  $('paymentRows').innerHTML = '';
+  if (Array.isArray(snapshot.payments)) {
+    snapshot.payments.forEach(p => addPayment(p.label, p.amount));
+  }
 
   applyTheme();
   applySections();
@@ -367,6 +376,30 @@ function restoreDefaultItems() {
   updateTotals();
 }
 
+function addPayment(label = null, amount = 0) {
+  const count = $('paymentRows').children.length + 1;
+  const row = document.createElement('div');
+  row.className = 'line payment-row-line';
+  row.innerHTML = `
+    <input type="text" class="adj-name-input payment-label" value="" placeholder="Phase payment" aria-label="Payment label">
+    <input type="number" min="0" step="any" class="payment-amount-input" value="0" aria-label="Payment amount">
+    <b class="payment-formatted"></b>
+    <button type="button" class="remove-adjustment editor-only" title="Remove payment">×</button>
+  `;
+
+  row.querySelector('.payment-label').value = label || `Phase ${count} payment`;
+  row.querySelector('.payment-amount-input').value = amount ?? 0;
+
+  row.querySelector('.remove-adjustment').onclick = () => {
+    pushUndo();
+    row.remove();
+    updateTotals();
+  };
+
+  $('paymentRows').appendChild(row);
+  return row;
+}
+
 /* ==================== TOTALS & SYNC ==================== */
 function updateTotals(shouldSave = true) {
   const currency = $('currency').value;
@@ -391,10 +424,27 @@ function updateTotals(shouldSave = true) {
   const taxAmount = (subtotal - discountAmount) * taxPct / 100;
   const total = Math.max(0, subtotal - discountAmount + taxAmount);
 
+  let totalPaid = 0;
+  [...$('paymentRows').children].forEach(row => {
+    const paid = Math.max(0, parseFloat(row.querySelector('.payment-amount-input').value) || 0);
+    totalPaid += paid;
+    row.querySelector('.payment-formatted').textContent = paid > 0
+      ? `- ${formatAmount(paid, currency)}`
+      : formatAmount(0, currency);
+  });
+
+  const balanceDue = Math.max(0, total - totalPaid);
+
   $('subtotal').textContent = formatAmount(subtotal, currency);
   $('discountAmount').textContent = discountAmount > 0 ? `- ${formatAmount(discountAmount, currency)}` : formatAmount(0, currency);
   $('taxAmount').textContent = formatAmount(taxAmount, currency);
-  $('totalDue').textContent = formatAmount(total, currency);
+  $('totalDue').textContent = formatAmount(balanceDue, currency);
+
+  if (state.docType === 'quotation') {
+    $('totalLabel').textContent = 'ESTIMATED TOTAL';
+  } else {
+    $('totalLabel').textContent = totalPaid > 0 ? 'BALANCE DUE' : 'TOTAL DUE';
+  }
 
   const title = $('documentTitle').value || 'Quotation';
   const client = document.querySelector('[data-k="clientName"]').value || 'Draft';
@@ -922,6 +972,15 @@ $('removeTax').onclick = () => {
   updateTotals();
 };
 
+$('addPayment').onclick = () => {
+  pushUndo();
+  const row = addPayment();
+  updateTotals();
+  const amtInput = row.querySelector('.payment-amount-input');
+  amtInput.focus();
+  amtInput.select();
+};
+
 // New document & Undo via toast
 $('newInvoice').onclick = () => {
   saveToHistory();
@@ -932,6 +991,7 @@ $('newInvoice').onclick = () => {
     const el = document.querySelector(`[data-k="${key}"]`);
     if (el) el.value = '';
   });
+  $('paymentRows').innerHTML = '';
   restoreDefaultItems();
   setDocumentNumbers(nextCount);
   syncOptionalFields();

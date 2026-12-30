@@ -156,6 +156,7 @@ Domain renewal and paid hosting upgrades are billed separately.</textarea>
               <div class="totals-actions editor-only">
                 <button type="button" id="addDiscount">+ Discount</button>
                 <button type="button" id="addTax">+ Tax / VAT</button>
+                <button type="button" id="addPayment">+ Payment</button>
               </div>
 
               <div class="line adjustment-row" id="discountRow" hidden>
@@ -174,6 +175,8 @@ Domain renewal and paid hosting upgrades are billed separately.</textarea>
                 <b id="taxAmount">LKR 0.00</b>
                 <button type="button" class="remove-adjustment editor-only" id="removeTax" title="Remove tax">×</button>
               </div>
+
+              <div id="paymentRows" class="payment-rows"></div>
 
               <div class="line total">
                 <span id="totalLabel">ESTIMATED TOTAL</span>
