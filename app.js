@@ -188,7 +188,7 @@ function syncDynamicLabels() {
 function getSnapshot() {
   return {
     fields: Object.fromEntries(fields.map(el => [el.dataset.k, el.value])),
-    brandName: $('brandName').innerHTML,
+    brandName: $('brandName').textContent,
     rows: [...$('invoiceRows').children].map(tr => [
       tr.querySelector('.item-title').value,
       tr.querySelector('.item-description-text').value,
@@ -229,7 +229,7 @@ function restoreSnapshot(snapshot, shouldSave = true) {
   });
 
   if (snapshot.brandName) {
-    $('brandName').innerHTML = snapshot.brandName;
+    $('brandName').textContent = snapshot.brandName;
   } else if (snapshot.fields && snapshot.fields.bizName) {
     $('brandName').textContent = snapshot.fields.bizName;
   }
@@ -238,7 +238,7 @@ function restoreSnapshot(snapshot, shouldSave = true) {
   const rows = snapshot.rows && snapshot.rows.length ? snapshot.rows : [];
   rows.forEach(row => addItem(...row));
 
-  if (snapshot.logo) {
+  if (typeof snapshot.logo === 'string' && /^(?:data:image\/(?:png|jpe?g|gif|webp|avif);base64,[A-Za-z0-9+/=]+|https?:\/\/\S+)$/i.test(snapshot.logo)) {
     $('customLogo').src = snapshot.logo;
     $('customLogo').hidden = false;
     $('logoFallback').hidden = true;
